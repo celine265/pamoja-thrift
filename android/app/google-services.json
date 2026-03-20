@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "1094062770811",
+    "project_id": "pamoja--thrift",
+    "storage_bucket": "pamoja--thrift.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1094062770811:android:53d74416628b79e4b1b0de",
+        "android_client_info": {
+          "package_name": "com.example.mituyo_app2"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1094062770811-kjd6vi2adtm5ocan097f3vlb3936jo0s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.mituyo_app2",
+            "certificate_hash": "93ef8357b2625465ff8c9552c51e0f830da674b1"
+          }
+        },
+        {
+          "client_id": "1094062770811-uv3i6hnvsklh4n7e5hegsd4lbvs18n9i.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCXbNdoICMrrcs0a5h5ikU3REaiajr-s50"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1094062770811-uv3i6hnvsklh4n7e5hegsd4lbvs18n9i.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
