@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../models/user_model.dart';
 import 'signup_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -53,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Icon(Icons.shopping_bag, size: 80, color: Colors.teal),
                   const SizedBox(height: 16),
                   Text(
-                    'Mituyo',
+                    'Pamoja Thrift',
                     style: Theme.of(
                       context,
                     ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: Colors.teal),
@@ -61,12 +62,71 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Welcome back!',
+                    'Buy & Sell Second-Hand Clothing',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.grey[600]),
                     textAlign: TextAlign.center,
                   ),
-                  const SizedBox(height: 40),
-
+                  const SizedBox(height: 32),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.grey[100],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => authProvider.setSelectedRole(UserRole.buyer),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: authProvider.selectedRole == UserRole.buyer
+                                    ? Colors.teal
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'Buyer',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: authProvider.selectedRole == UserRole.buyer
+                                      ? Colors.white
+                                      : Colors.grey[600],
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () => authProvider.setSelectedRole(UserRole.seller),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              decoration: BoxDecoration(
+                                color: authProvider.selectedRole == UserRole.seller
+                                    ? Colors.teal
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                'Seller',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: authProvider.selectedRole == UserRole.seller
+                                      ? Colors.white
+                                      : Colors.grey[600],
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 32),
                   if (authProvider.errorMessage != null)
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -78,7 +138,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         textAlign: TextAlign.center,
                       ),
                     ),
-
                   TextFormField(
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress,
@@ -98,7 +157,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-
                   TextFormField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -126,7 +184,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     },
                   ),
                   const SizedBox(height: 24),
-
                   ElevatedButton(
                     onPressed: authProvider.isLoading ? null : _login,
                     style: ElevatedButton.styleFrom(
@@ -144,7 +201,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         : const Text('Login', style: TextStyle(fontSize: 16)),
                   ),
                   const SizedBox(height: 16),
-
                   Row(
                     children: [
                       const Expanded(child: Divider()),
@@ -156,7 +212,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-
                   OutlinedButton.icon(
                     onPressed: authProvider.isLoading ? null : _signInWithGoogle,
                     icon: const Icon(Icons.g_mobiledata, size: 24),
@@ -167,7 +222,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

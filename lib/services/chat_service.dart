@@ -1,0 +1,120 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../models/conversation_model.dart';
+import '../models/message_model.dart';
+
+class ChatService {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  CollectionReference<Map<String, dynamic>> get _conversations => _firestore.collection('conversations');
+  CollectionReference<Map<String, dynamic>> get _messages => _firestore.collection('messages');
+
+  Stream<List<ConversationModel>> getConversationsStream(String userId) {
+    return _conversations
+        .where('participantIds', arrayContains: userId)
+        .orderBy('lastMessageTime', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) => ConversationModel.fromFirestore(doc.data(), doc.id)).toList());
+  }
+
+  Stream<List<MessageModel>> getMessagesStream(String conversationId) {
+    return _messages
+        .where('conversationId', isEqualTo: conversationId)
+        .orderBy('timestamp', descending: false)
+        .snapshots()
+        .map((snapshot) => snapshot.docs.map((doc) => MessageModel.fromFirestore(doc.data(), doc.id)).toList());
+  }
+
+  Future<ConversationModel?> getOrCreateConversation({
+    required String buyerId,
+    required String buyerName,
+    required String sellerId,
+    required String sellerName,
+    String? productId,
+    String? productName,
+  }) async {
+    final conversationId = buyerId + '_' + sellerId;
+    
+    final existingDoc = await _conversations.doc(conversationId).get();
+    if (existingDoc.exists) {
+      return ConversationModel.fromFirestore(existingDoc.data()!, existingDoc.id);
+    }
+
+    final conversation = ConversationModel(
+      conversationId: conversationId,
+      participantIds: [buyerId, sellerId],
+      participantNames: [buyerName, sellerName],
+      lastMessage: '',
+      lastMessageTime: DateTime.now(),
+      unreadCount: 0,
+      productId: productId,
+      productName: productName,
+    );
+
+    await _conversations.doc(conversationId).set(conversation.toFirestore());
+    return conversation;
+  }
+
+  Future<void> sendMessage({
+    required String conversationId,
+    required String senderId,
+    required String senderName,
+    required String text,
+    required String buyerId,
+    required String sellerId,
+    required String buyerName,
+    required String sellerName,
+    String? productId,
+    String? productName,
+  }) async {
+    final message = MessageModel(
+      messageId: '',
+      conversationId: conversationId,
+      senderId: senderId,
+      senderName: senderName,
+      text: text,
+      timestamp: DateTime.now(),
+      read: false,
+    );
+
+    await _messages.add(message.toFirestore());
+
+    await _conversations.doc(conversationId).update({
+      'lastMessage': text,
+      'lastMessageTime': Timestamp.now(),
+    });
+
+    final existingDoc = await _conversations.doc(conversationId).get();
+    if (!existingDoc.exists) {
+      await _conversations.doc(conversationId).set({
+        'participantIds': [buyerId, sellerId],
+        'participantNames': [buyerName, sellerName],
+        'lastMessage': text,
+        'lastMessageTime': Timestamp.now(),
+        'unreadCount': 0,
+        'productId': productId,
+        'productName': productName,
+      });
+    }
+  }
+
+  Future<void> markConversationAsRead(String conversationId, String userId) async {
+    final messages = await _messages.where('conversationId', isEqualTo: conversationId).where('senderId', isNotEqualTo: userId).get();
+    
+    for (final doc in messages.docs) {
+      if (doc['read'] == false) {
+        await doc.reference.update({'read': true});
+      }
+    }
+
+    await _conversations.doc(conversationId).update({'unreadCount': 0});
+  }
+
+  Future<ConversationModel?> getConversation(String conversationId) async {
+    final doc = await _conversations.doc(conversationId).get();
+    if (doc.exists) {
+      return ConversationModel.fromFirestore(doc.data()!, doc.id);
+    }
+    return null;
+  }
+}
