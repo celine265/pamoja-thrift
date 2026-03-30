@@ -1,12 +1,148 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/storage_service.dart';
+import '../../services/user_service.dart';
 import '../../screens/login_screen.dart';
 import '../../screens/signup_screen.dart';
 import 'orders_screen.dart';
 
-class ProfileTab extends StatelessWidget {
+class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key});
+
+  @override
+  State<ProfileTab> createState() => _ProfileTabState();
+}
+
+class _ProfileTabState extends State<ProfileTab> {
+  final StorageService _storageService = StorageService();
+  final UserService _userService = UserService();
+  final ImagePicker _picker = ImagePicker();
+
+  String? _profileImageUrl;
+  bool _isUploading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfileImage();
+  }
+
+  Future<void> _loadProfileImage() async {
+    final authProvider = context.read<AuthProvider>();
+    final uid = authProvider.user?.uid;
+    if (uid == null) return;
+
+    final user = await _userService.getUser(uid);
+    if (mounted) {
+      setState(() {
+        _profileImageUrl = user?.profileImageUrl;
+      });
+    }
+  }
+
+  Future<ImageSource?> _showImageSourceSheet() async {
+    return await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Gallery'),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Camera'),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showProfileImageOptions() async {
+    final authProvider = context.read<AuthProvider>();
+    final uid = authProvider.user?.uid;
+    if (uid == null) return;
+
+    final hasImage = _profileImageUrl != null;
+
+    final option = await showModalBottomSheet<String>(
+      context: context,
+      builder: (_) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Change Photo'),
+              onTap: () => Navigator.pop(context, 'change'),
+            ),
+            if (hasImage)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: const Text('Remove Photo', style: TextStyle(color: Colors.red)),
+                onTap: () => Navigator.pop(context, 'remove'),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    if (option == 'change') {
+      await _pickAndUploadImage();
+    } else if (option == 'remove') {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Remove Photo'),
+          content: const Text('Are you sure you want to remove your profile photo?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              style: TextButton.styleFrom(foregroundColor: Colors.red),
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      );
+      if (confirm == true) {
+        await _userService.clearProfileImage(uid);
+        if (mounted) {
+          setState(() => _profileImageUrl = null);
+        }
+      }
+    }
+  }
+
+  Future<void> _pickAndUploadImage() async {
+    final authProvider = context.read<AuthProvider>();
+    final uid = authProvider.user?.uid;
+    if (uid == null) return;
+
+    final source = await _showImageSourceSheet();
+    if (source == null) return;
+
+    final image = await _picker.pickImage(source: source, imageQuality: 70);
+    if (image == null) return;
+
+    setState(() => _isUploading = true);
+
+    final url = await _storageService.uploadProfileImage(File(image.path), uid);
+    await _userService.updateProfileImageUrl(uid, url);
+
+    if (mounted) {
+      setState(() {
+        _profileImageUrl = url;
+        _isUploading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,11 +205,45 @@ class ProfileTab extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                CircleAvatar(
-                  radius: 50,
-                  backgroundColor: Colors.teal,
-                  backgroundImage: user.photoURL != null ? NetworkImage(user.photoURL!) : null,
-                  child: user.photoURL == null ? Text(user.displayName?.isNotEmpty == true ? user.displayName![0].toUpperCase() : user.email![0].toUpperCase(), style: const TextStyle(fontSize: 36, color: Colors.white)) : null,
+                GestureDetector(
+                  onTap: _showProfileImageOptions,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CircleAvatar(
+                        radius: 50,
+                        backgroundColor: Colors.teal,
+                        backgroundImage: _profileImageUrl != null
+                            ? NetworkImage(_profileImageUrl!)
+                            : (user.photoURL != null ? NetworkImage(user.photoURL!) : null),
+                        child: _profileImageUrl == null && user.photoURL == null
+                            ? Text(
+                                user.displayName?.isNotEmpty == true
+                                    ? user.displayName![0].toUpperCase()
+                                    : user.email![0].toUpperCase(),
+                                style: const TextStyle(fontSize: 36, color: Colors.white),
+                              )
+                            : null,
+                      ),
+                      if (_isUploading)
+                        Positioned.fill(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.5),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Center(
+                              child: CircularProgressIndicator(color: Colors.white),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _profileImageUrl != null ? 'Tap to change or remove photo' : 'Tap to add photo',
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
                 ),
                 const SizedBox(height: 16),
                 Text(user.displayName ?? 'User', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),

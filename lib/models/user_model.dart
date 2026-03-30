@@ -8,12 +8,14 @@ class UserModel {
   final String email;
   final UserRole role;
   final DateTime createdAt;
+  final String? profileImageUrl;
 
   UserModel({
     required this.uid,
     required this.email,
     required this.role,
     required this.createdAt,
+    this.profileImageUrl,
   });
 
   factory UserModel.fromFirebaseUser(User user, UserRole role) {
@@ -31,6 +33,7 @@ class UserModel {
       email: data['email'] ?? '',
       role: data['role'] == 'seller' ? UserRole.seller : UserRole.buyer,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      profileImageUrl: data['profileImageUrl'],
     );
   }
 
@@ -40,6 +43,23 @@ class UserModel {
       'email': email,
       'role': role == UserRole.seller ? 'seller' : 'buyer',
       'createdAt': Timestamp.fromDate(createdAt),
+      'profileImageUrl': profileImageUrl,
     };
+  }
+
+  UserModel copyWith({
+    String? uid,
+    String? email,
+    UserRole? role,
+    DateTime? createdAt,
+    String? profileImageUrl,
+  }) {
+    return UserModel(
+      uid: uid ?? this.uid,
+      email: email ?? this.email,
+      role: role ?? this.role,
+      createdAt: createdAt ?? this.createdAt,
+      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
+    );
   }
 }

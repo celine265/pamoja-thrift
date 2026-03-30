@@ -33,7 +33,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   File? _selectedImage;
   String? _existingImageUrl;
 
-  final List<String> _categories = ['Men', 'Women', 'Kids', 'Bags'];
+  final List<String> _categories = ['Men', 'Women', 'Kids', 'Bags', 'Unisex'];
   final List<String> _allSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   bool _isSold = false;
 
@@ -51,10 +51,21 @@ class _AddProductScreenState extends State<AddProductScreen> {
       _selectedSizes.clear();
       _selectedSizes.addAll(widget.product!.sizes);
     }
+    _stockController.addListener(_onStockChanged);
+  }
+
+  void _onStockChanged() {
+    setState(() {});
+  }
+
+  bool get _isStockZero {
+    final stock = int.tryParse(_stockController.text) ?? -1;
+    return stock == 0;
   }
 
   @override
   void dispose() {
+    _stockController.removeListener(_onStockChanged);
     _nameController.dispose();
     _priceController.dispose();
     _descriptionController.dispose();
@@ -208,7 +219,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
               CustomTextField(
                 controller: _nameController,
                 label: 'Product Name',
-                prefixIcon: Icons.label_outline,
                 validator: (value) {
                   if (value == null || value.isEmpty) return 'Please enter product name';
                   return null;
@@ -226,45 +236,28 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 },
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _selectedCategory,
-                      decoration: InputDecoration(
-                        labelText: 'Category',
-                        prefixIcon: const Icon(Icons.category),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      items: _categories.map((cat) => DropdownMenuItem(value: cat, child: Text(cat))).toList(),
-                      onChanged: (value) {
-                        if (value != null) setState(() => _selectedCategory = value);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: CustomTextField(
-                      controller: _stockController,
-                      label: 'Stock Quantity',
-                      prefixIcon: Icons.inventory,
-                      keyboardType: TextInputType.number,
-                      validator: (value) {
-                        if (value == null || value.isEmpty) return 'Please enter stock quantity';
-                        if (int.tryParse(value) == null) return 'Please enter a valid number';
-                        return null;
-                      },
-                    ),
-                  ),
-                ],
+              CustomDropdown(
+                label: 'Category',
+                value: _selectedCategory,
+                items: _categories,
+
+                onChanged: (value) {
+                  if (value != null) setState(() => _selectedCategory = value);
+                },
               ),
               const SizedBox(height: 16),
               CustomTextField(
-                controller: _descriptionController,
-                label: 'Description',
-                prefixIcon: Icons.description,
-                maxLines: 4,
+                controller: _stockController,
+                label: 'Stock Quantity',
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  if (value == null || value.isEmpty) return 'Please enter stock quantity';
+                  if (int.tryParse(value) == null) return 'Please enter a valid number';
+                  return null;
+                },
               ),
+              const SizedBox(height: 16),
+              CustomTextField(controller: _descriptionController, label: 'Description', maxLines: 4),
               const SizedBox(height: 16),
               Text('Available Sizes', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 8),
@@ -292,20 +285,30 @@ class _AddProductScreenState extends State<AddProductScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Text('Mark as Sold'),
+                  Text('Mark as Sold', style: TextStyle(color: _isStockZero ? Colors.grey[500] : Colors.black87)),
                   const Spacer(),
                   Switch(
                     value: _isSold,
-                    onChanged: (value) {
-                      setState(() => _isSold = value);
-                    },
+                    onChanged: _isStockZero
+                        ? null
+                        : (value) {
+                            setState(() => _isSold = value);
+                          },
                     activeTrackColor: Colors.teal.withValues(alpha: 0.5),
                     thumbColor: WidgetStateProperty.resolveWith((states) {
+                      if (_isStockZero) return Colors.grey;
                       return states.contains(WidgetState.selected) ? Colors.teal : Colors.grey;
                     }),
                   ),
                 ],
               ),
+              if (_isStockZero) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Cannot mark as sold - stock is zero',
+                  style: TextStyle(fontSize: 12, color: Colors.grey[500], fontStyle: FontStyle.italic),
+                ),
+              ],
               const SizedBox(height: 32),
               ElevatedButton(
                 onPressed: _isLoading ? null : _saveProduct,
@@ -339,7 +342,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       children: [
         Icon(Icons.add_a_photo, size: 48, color: Colors.grey[400]),
         const SizedBox(height: 8),
-        Text('Tap to add image', style: TextStyle(color: Colors.grey[600])),
+        Text('Tap to add image', style: TextStyle(color: const Color.fromARGB(255, 22, 17, 17))),
       ],
     );
   }
