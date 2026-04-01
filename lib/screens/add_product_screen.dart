@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 import '../providers/auth_provider.dart';
 import '../models/product_model.dart';
@@ -10,8 +11,9 @@ import '../widgets/custom_text_field.dart';
 
 class AddProductScreen extends StatefulWidget {
   final ProductModel? product;
+  final VoidCallback? onSaved;
 
-  const AddProductScreen({super.key, this.product});
+  const AddProductScreen({super.key, this.product, this.onSaved});
 
   @override
   State<AddProductScreen> createState() => _AddProductScreenState();
@@ -30,12 +32,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
   String _selectedCategory = 'Men';
   final List<String> _selectedSizes = ['M', 'L'];
   bool _isLoading = false;
-  File? _selectedImage;
-  String? _existingImageUrl;
+  final List<File> _selectedImages = [];
+  List<String> _existingImageUrls = [];
 
   final List<String> _categories = ['Men', 'Women', 'Kids', 'Bags', 'Unisex'];
   final List<String> _allSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   bool _isSold = false;
+
+  static const int maxImages = 10;
 
   @override
   void initState() {
@@ -47,7 +51,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       _descriptionController.text = widget.product!.description ?? '';
       _stockController.text = widget.product!.stock.toString();
       _selectedCategory = widget.product!.category;
-      _existingImageUrl = widget.product!.imageUrl;
+      _existingImageUrls = List<String>.from(widget.product!.imageUrls);
       _selectedSizes.clear();
       _selectedSizes.addAll(widget.product!.sizes);
     }
@@ -73,11 +77,66 @@ class _AddProductScreenState extends State<AddProductScreen> {
     super.dispose();
   }
 
-  Future<void> _pickImage(ImageSource source) async {
-    final pickedFile = await _imagePicker.pickImage(source: source, maxWidth: 1200, maxHeight: 1200, imageQuality: 85);
-    if (pickedFile != null) {
-      setState(() => _selectedImage = File(pickedFile.path));
+  int get _totalImageCount => _selectedImages.length + _existingImageUrls.length;
+
+  Future<File> _copyToPermanentDirectory(File sourceFile) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final permanentDir = Directory('${directory.path}/product_images');
+    if (!await permanentDir.exists()) {
+      await permanentDir.create(recursive: true);
     }
+    final fileName = '${DateTime.now().millisecondsSinceEpoch}_${sourceFile.path.split('/').last}';
+    final destinationPath = '${permanentDir.path}/$fileName';
+    return await sourceFile.copy(destinationPath);
+  }
+
+  Future<void> _pickImages(ImageSource source) async {
+    if (_totalImageCount >= maxImages) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Maximum $maxImages images allowed')));
+      }
+      return;
+    }
+
+    final remainingSlots = maxImages - _totalImageCount;
+
+    if (source == ImageSource.gallery) {
+      final pickedFiles = await _imagePicker.pickMultiImage(
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 85,
+        limit: remainingSlots,
+      );
+      if (pickedFiles.isNotEmpty) {
+        final permanentImages = <File>[];
+        for (final file in pickedFiles) {
+          if (_totalImageCount + permanentImages.length < maxImages) {
+            final permanentFile = await _copyToPermanentDirectory(File(file.path));
+            permanentImages.add(permanentFile);
+          }
+        }
+        setState(() => _selectedImages.addAll(permanentImages));
+      }
+    } else {
+      final pickedFile = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 85,
+      );
+      if (pickedFile != null && _totalImageCount < maxImages) {
+        final permanentFile = await _copyToPermanentDirectory(File(pickedFile.path));
+        setState(() => _selectedImages.add(permanentFile));
+      }
+    }
+  }
+
+  void _removeNewImage(int index) {
+    setState(() => _selectedImages.removeAt(index));
+  }
+
+  void _removeExistingImage(int index) {
+    setState(() => _existingImageUrls.removeAt(index));
   }
 
   void _showImageSourceDialog() {
@@ -89,18 +148,19 @@ class _AddProductScreenState extends State<AddProductScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library),
-              title: const Text('Choose from Gallery'),
+              title: const Text('Choose Multiple from Gallery'),
               onTap: () {
                 Navigator.pop(context);
-                _pickImage(ImageSource.gallery);
+                _pickImages(ImageSource.gallery);
               },
             ),
+
             ListTile(
               leading: const Icon(Icons.camera_alt),
               title: const Text('Take a Photo'),
               onTap: () {
                 Navigator.pop(context);
-                _pickImage(ImageSource.camera);
+                _pickImages(ImageSource.camera);
               },
             ),
           ],
@@ -115,50 +175,76 @@ class _AddProductScreenState extends State<AddProductScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please select at least one size')));
       return;
     }
-    // if (_selectedImage == null && _existingImageUrl == null) {
-    //   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please add a product image')));
-    //   return;
-    // }
+
+    if (_totalImageCount == 0) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please add at least one product image')));
+      return;
+    }
 
     setState(() => _isLoading = true);
 
     try {
       final authProvider = context.read<AuthProvider>();
-      final productId = widget.product?.id ?? DateTime.now().millisecondsSinceEpoch.toString();
 
-      String imageUrl = _existingImageUrl ?? '';
-
-      if (_selectedImage != null) {
-        imageUrl = await _storageService.uploadProductImage(_selectedImage!, productId);
+      // ✅ FIX: check user
+      if (authProvider.user == null) {
+        throw Exception("User not logged in");
       }
 
+      // Generate product ID
+      final productId = widget.product?.id ?? DateTime.now().millisecondsSinceEpoch.toString();
+
+      List<String> imageUrls = [];
+
+      if (_selectedImages.isNotEmpty) {
+        print("Uploading ${_selectedImages.length} images...");
+        imageUrls = await _storageService.uploadProductImages(_selectedImages, productId);
+
+        print("Uploaded URLs: $imageUrls");
+
+        if (imageUrls.isEmpty) {
+          throw Exception("Image upload failed");
+        }
+      }
+
+      // Combine existing + new
+      if (widget.product != null && _existingImageUrls.isNotEmpty) {
+        imageUrls = [..._existingImageUrls, ...imageUrls];
+      }
+
+      final price = double.tryParse(_priceController.text.trim()) ?? 0;
+
+      final stock = int.tryParse(_stockController.text.trim()) ?? 0;
+
       final product = ProductModel(
-        id: widget.product?.id ?? '',
+        id: productId,
         name: _nameController.text.trim(),
-        price: double.parse(_priceController.text.trim()),
-        imageUrl: imageUrl,
+        price: price,
+        imageUrls: imageUrls,
         category: _selectedCategory,
         sizes: _selectedSizes,
-        stock: int.parse(_stockController.text.trim()),
+        stock: stock,
         sellerId: authProvider.user!.uid,
         description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
         condition: widget.product?.condition ?? 'New',
         isSold: _isSold,
       );
 
-      if (widget.product != null) {
-        await _productService.updateProduct(widget.product!.id, product);
-      } else {
-        await _productService.addProduct(product);
-      }
+      // Save to Firestore
+      await _productService.addProduct(product);
 
       if (mounted) {
+        widget.onSaved?.call();
         Navigator.pop(context);
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(widget.product != null ? 'Product updated!' : 'Product added!')));
       }
     } catch (e) {
+      print("ERROR: $e");
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to save product: $e')));
       }
@@ -180,39 +266,39 @@ class _AddProductScreenState extends State<AddProductScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              GestureDetector(
-                onTap: _showImageSourceDialog,
-                child: Container(
-                  height: 200,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey[300]!),
-                  ),
-                  child: _selectedImage != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.file(_selectedImage!, fit: BoxFit.cover, width: double.infinity),
-                        )
-                      : _existingImageUrl != null
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            _existingImageUrl!,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            errorBuilder: (_, __, ___) => _buildImagePlaceholder(),
-                          ),
-                        )
-                      : _buildImagePlaceholder(),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey[300]!),
                 ),
+                child: _totalImageCount > 0
+                    ? _buildImageGrid()
+                    : GestureDetector(onTap: _showImageSourceDialog, child: _buildImagePlaceholder()),
               ),
               const SizedBox(height: 8),
-              Center(
-                child: TextButton.icon(
-                  onPressed: _showImageSourceDialog,
-                  icon: const Icon(Icons.camera_alt),
-                  label: Text(_selectedImage != null || _existingImageUrl != null ? 'Change Image' : 'Add Image'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton.icon(
+                    onPressed: _showImageSourceDialog,
+                    icon: const Icon(Icons.camera_alt),
+                    label: Text(_totalImageCount > 0 ? 'Add More Images' : 'Add Images'),
+                  ),
+                  if (_totalImageCount > 0)
+                    TextButton.icon(
+                      onPressed: _showImageSourceDialog,
+                      icon: const Icon(Icons.refresh),
+                      label: Text('Change All'),
+                    ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  '${_totalImageCount}/$maxImages images added',
+                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  textAlign: TextAlign.center,
                 ),
               ),
               const SizedBox(height: 16),
@@ -240,7 +326,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 label: 'Category',
                 value: _selectedCategory,
                 items: _categories,
-
                 onChanged: (value) {
                   if (value != null) setState(() => _selectedCategory = value);
                 },
@@ -325,7 +410,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : Text(
-                        widget.product != null ? 'Update Product' : 'Add Product',
+                        widget.product != null ? 'Update Product' : 'Save Product',
                         style: const TextStyle(fontSize: 16),
                       ),
               ),
@@ -336,13 +421,80 @@ class _AddProductScreenState extends State<AddProductScreen> {
     );
   }
 
+  Widget _buildImageGrid() {
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+        ),
+        itemCount: _totalImageCount,
+        itemBuilder: (context, index) {
+          if (index < _existingImageUrls.length) {
+            return _buildImageTile(
+              imageUrl: _existingImageUrls[index],
+              onRemove: () => _removeExistingImage(index),
+              isPrimary: index == 0,
+            );
+          } else {
+            final newImageIndex = index - _existingImageUrls.length;
+            return _buildImageTile(
+              imageFile: _selectedImages[newImageIndex],
+              onRemove: () => _removeNewImage(newImageIndex),
+              isPrimary: index == 0,
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildImageTile({String? imageUrl, File? imageFile, required VoidCallback onRemove, bool isPrimary = false}) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: imageUrl != null
+              ? Image.network(imageUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _buildImagePlaceholder())
+              : Image.file(imageFile!, fit: BoxFit.cover),
+        ),
+        Positioned(
+          top: 4,
+          right: 4,
+          child: GestureDetector(
+            onTap: onRemove,
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+              child: const Icon(Icons.close, size: 16, color: Colors.white),
+            ),
+          ),
+        ),
+        if (isPrimary)
+          Positioned(
+            bottom: 4,
+            left: 4,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(color: Colors.teal, borderRadius: BorderRadius.circular(4)),
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _buildImagePlaceholder() {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Icon(Icons.add_a_photo, size: 48, color: Colors.grey[400]),
         const SizedBox(height: 8),
-        Text('Tap to add image', style: TextStyle(color: const Color.fromARGB(255, 22, 17, 17))),
+        Text('Tap to add images', style: TextStyle(color: const Color.fromARGB(255, 22, 17, 17))),
       ],
     );
   }

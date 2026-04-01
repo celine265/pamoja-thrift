@@ -4,23 +4,24 @@ import '../../models/product_model.dart';
 import '../../models/cart_model.dart';
 import '../../services/product_service.dart';
 import '../../providers/cart_provider.dart';
+import '../../widgets/product_image_widgets.dart';
 import 'product_detail_screen.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
 
   @override
-  State<HomeTab> createState() => _HomeTabState();
+  State<HomeTab> createState() => HomeTabState();
 }
 
-class _HomeTabState extends State<HomeTab> {
+class HomeTabState extends State<HomeTab> {
   final ProductService _productService = ProductService();
   List<ProductModel> _products = [];
   List<ProductModel> _filteredProducts = [];
   String _selectedCategory = 'All';
   bool _isLoading = true;
 
-  final List<String> _categories = ['All', 'Men', 'Women', 'Kids', 'Shoes'];
+  final List<String> _categories = ['All', 'Men', 'Women', 'Kids', 'Bags', 'Unisex'];
   final List<String> _sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   static const double _exchangeRate = 130.0;
 
@@ -28,6 +29,10 @@ class _HomeTabState extends State<HomeTab> {
   void initState() {
     super.initState();
     _loadProducts();
+  }
+
+  Future<void> refresh() async {
+    await _loadProducts();
   }
 
   Future<void> _loadProducts() async {
@@ -95,7 +100,7 @@ class _HomeTabState extends State<HomeTab> {
       productId: product.id,
       name: product.name,
       price: product.price,
-      imageUrl: product.imageUrl,
+      imageUrl: product.primaryImageUrl,
       selectedSize: size,
       sellerId: product.sellerId,
     ));
@@ -218,13 +223,8 @@ class _ProductCard extends StatelessWidget {
           children: [
             Expanded(
               flex: 3,
-              child: Image.network(
-                product.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: Colors.grey[200],
-                  child: const Icon(Icons.image_not_supported, size: 48, color: Colors.grey),
-                ),
+              child: ProductThumbnail(
+                imageUrl: product.primaryImageUrl,
               ),
             ),
             Expanded(

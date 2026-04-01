@@ -27,12 +27,14 @@ class ProductService {
   }
 
   Future<String> addProduct(ProductModel product) async {
-    final docRef = await _products.add(product.toFirestore());
+    final productId = product.id;
+    
+    await _products.doc(productId).set(product.toFirestore());
 
-    log("✅ Product added with ID: ${docRef.id}");
+    log("✅ Product added with ID: $productId");
     log("📦 Product data: ${product.toFirestore()}");
 
-    return docRef.id;
+    return productId;
   }
 
   Future<void> updateProduct(String productId, ProductModel product) async {

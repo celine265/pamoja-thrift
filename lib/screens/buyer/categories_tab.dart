@@ -4,6 +4,7 @@ import '../../models/product_model.dart';
 import '../../models/cart_model.dart';
 import '../../services/product_service.dart';
 import '../../providers/cart_provider.dart';
+import '../../widgets/product_image_widgets.dart';
 import 'product_detail_screen.dart';
 
 class CategoriesTab extends StatelessWidget {
@@ -150,7 +151,7 @@ class _CategoryProductsScreenState extends State<_CategoryProductsScreen> {
         productId: product.id,
         name: product.name,
         price: product.price,
-        imageUrl: product.imageUrl,
+        imageUrl: product.primaryImageUrl,
         selectedSize: size,
         sellerId: product.sellerId,
       ),
@@ -221,13 +222,8 @@ class _CategoryProductCard extends StatelessWidget {
           children: [
             Expanded(
               flex: 3,
-              child: Image.network(
-                product.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: Colors.grey[200],
-                  child: const Icon(Icons.image_not_supported, size: 48, color: Colors.grey),
-                ),
+              child: ProductThumbnail(
+                imageUrl: product.primaryImageUrl,
               ),
             ),
             Expanded(
