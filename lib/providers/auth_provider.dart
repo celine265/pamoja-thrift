@@ -4,6 +4,18 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
 
+class SignupResult {
+  final bool authSuccess;
+  final bool firestoreSuccess;
+  final String? errorMessage;
+
+  SignupResult({
+    required this.authSuccess,
+    required this.firestoreSuccess,
+    this.errorMessage,
+  });
+}
+
 class AuthProvider extends ChangeNotifier {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
@@ -21,7 +33,9 @@ class AuthProvider extends ChangeNotifier {
   UserRole get selectedRole => _selectedRole;
 
   AuthProvider() {
+    debugPrint('AuthProvider initialized');
     _auth.authStateChanges().listen((User? user) {
+      debugPrint('Auth state changed: ${user?.uid ?? 'null'}');
       _user = user;
       notifyListeners();
     });
@@ -81,7 +95,7 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(false);
   }
 
-  Future<void> signupWithDetails(
+  Future<SignupResult> signupWithDetails(
     String email,
     String password, {
     String? name,
@@ -91,53 +105,81 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _setLoading(true);
     _clearError();
+    bool authSuccess = false;
+    bool firestoreSuccess = false;
+
     try {
-      await _auth.createUserWithEmailAndPassword(
+      debugPrint('Starting signup for email: $email');
+      final credential = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
-      if (_user != null) {
-        await _saveUserToFirestore(
-          _user!,
-          _selectedRole,
-          name: name,
-          phone: phone,
-          shopName: shopName,
-          location: location,
-        );
+      final newUser = credential.user;
+      debugPrint('Firebase user created: ${newUser?.uid}');
+      authSuccess = newUser != null;
+      
+      if (newUser != null) {
+        try {
+          await _saveUserToFirestore(
+            newUser,
+            _selectedRole,
+            name: name,
+            phone: phone,
+            shopName: shopName,
+            location: location,
+          );
 
-        if (_selectedRole == UserRole.seller && shopName != null) {
-          final sellerProfile = {
-            'name': name ?? '',
-            'email': email,
-            'phone': phone ?? '',
-            'shopName': shopName,
-            'location': location ?? '',
-            'createdAt': Timestamp.now(),
-          };
-          await _firestore.collection('sellers').doc(_user!.uid).set(sellerProfile);
+          firestoreSuccess = true;
+          debugPrint('Signup completed successfully');
+        } catch (e) {
+          debugPrint('Firestore save failed but auth succeeded: $e');
+          firestoreSuccess = false;
         }
       }
     } on FirebaseAuthException catch (e) {
+      debugPrint('FirebaseAuthException: ${e.code} - ${e.message}');
       _setError(_getErrorMessage(e.code));
-    } catch (e) {
-      _setError('An unexpected error occurred');
+      _setLoading(false);
+      return SignupResult(
+        authSuccess: false,
+        firestoreSuccess: false,
+        errorMessage: _getErrorMessage(e.code),
+      );
+    } catch (e, stackTrace) {
+      debugPrint('Signup error: $e');
+      debugPrint('Stack trace: $stackTrace');
+      _setError('An unexpected error occurred: $e');
+      _setLoading(false);
+      return SignupResult(
+        authSuccess: authSuccess,
+        firestoreSuccess: firestoreSuccess,
+        errorMessage: 'An unexpected error occurred',
+      );
     }
     _setLoading(false);
+    return SignupResult(
+      authSuccess: authSuccess,
+      firestoreSuccess: firestoreSuccess,
+    );
   }
 
   Future<void> login(String email, String password) async {
     _setLoading(true);
     _clearError();
     try {
+      debugPrint('Starting login for email: $email');
       await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
+      debugPrint('Login successful');
     } on FirebaseAuthException catch (e) {
+      debugPrint('FirebaseAuthException: ${e.code} - ${e.message}');
       _setError(_getErrorMessage(e.code));
-    } catch (e) {
-      _setError('An unexpected error occurred');
+    } catch (e, stackTrace) {
+      debugPrint('Login error: $e');
+      debugPrint('Stack trace: $stackTrace');
+      _setError('An unexpected error occurred: $e');
     }
     _setLoading(false);
   }
@@ -146,8 +188,10 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(true);
     _clearError();
     try {
+      debugPrint('Starting Google sign in');
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
       if (googleUser == null) {
+        debugPrint('Google sign in cancelled by user');
         _setLoading(false);
         return;
       }
@@ -159,12 +203,16 @@ class AuthProvider extends ChangeNotifier {
         idToken: googleAuth.idToken,
       );
 
-      await _auth.signInWithCredential(credential);
-      if (_user != null) {
-        await _saveUserToFirestore(_user!, _selectedRole);
+      final result = await _auth.signInWithCredential(credential);
+      debugPrint('Google sign in successful: ${result.user?.uid}');
+      
+      if (result.user != null) {
+        await _saveUserToFirestore(result.user!, UserRole.buyer);
       }
-    } catch (e) {
-      _setError('Failed to sign in with Google');
+    } catch (e, stackTrace) {
+      debugPrint('Google sign in error: $e');
+      debugPrint('Stack trace: $stackTrace');
+      _setError('Failed to sign in with Google: $e');
     }
     _setLoading(false);
   }

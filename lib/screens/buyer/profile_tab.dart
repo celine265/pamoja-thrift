@@ -7,7 +7,9 @@ import '../../services/storage_service.dart';
 import '../../services/user_service.dart';
 import '../../screens/login_screen.dart';
 import '../../screens/signup_screen.dart';
+import '../../screens/welcome_screen.dart';
 import 'orders_screen.dart';
+import 'favourites_screen.dart';
 
 class ProfileTab extends StatefulWidget {
   const ProfileTab({super.key});
@@ -160,9 +162,15 @@ class _ProfileTabState extends State<ProfileTab> {
               children: [
                 Icon(Icons.person_outline, size: 80, color: Colors.grey[400]),
                 const SizedBox(height: 16),
-                Text('Welcome to Pamoja Thrift', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  'Welcome to Pamoja Thrift',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 8),
-                Text('Sign in to access your profile and orders', style: TextStyle(color: Colors.grey[600])),
+                Text(
+                  'Sign in to access your profile and orders',
+                  style: TextStyle(color: Colors.grey[600]),
+                ),
                 const SizedBox(height: 32),
                 SizedBox(
                   width: double.infinity,
@@ -189,6 +197,19 @@ class _ProfileTabState extends State<ProfileTab> {
                 TextButton(
                   onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SignupScreen())),
                   child: const Text('Create Account'),
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+                    (route) => false,
+                  ),
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Back to Welcome'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+                  ),
                 ),
               ],
             ),
@@ -260,9 +281,9 @@ class _ProfileTabState extends State<ProfileTab> {
           ),
           ListTile(
             leading: const Icon(Icons.favorite_border),
-            title: const Text('Wishlist'),
+            title: const Text('Favourites'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavouritesScreen())),
           ),
           ListTile(
             leading: const Icon(Icons.settings_outlined),

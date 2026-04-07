@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
+import 'login_screen.dart';
+import 'buyer/buyer_main_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -37,7 +39,7 @@ class _SignupScreenState extends State<SignupScreen> {
   void _signup() async {
     if (_formKey.currentState!.validate()) {
       final authProvider = context.read<AuthProvider>();
-      await authProvider.signupWithDetails(
+      final result = await authProvider.signupWithDetails(
         _emailController.text.trim(),
         _passwordController.text,
         name: _nameController.text.trim(),
@@ -45,6 +47,25 @@ class _SignupScreenState extends State<SignupScreen> {
         shopName: _shopNameController.text.trim(),
         location: _locationController.text.trim(),
       );
+
+      if (result.authSuccess) {
+        if (mounted) {
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(builder: (_) => const BuyerMainScreen()),
+            (route) => false,
+          );
+        }
+      } else if (result.errorMessage != null) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(result.errorMessage!),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
     }
   }
 
@@ -79,26 +100,20 @@ class _SignupScreenState extends State<SignupScreen> {
                 children: [
                   Text(
                     'Create Account',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.teal,
-                        ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: Colors.teal),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     'Join Pamoja Thrift!',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Colors.grey[600],
-                        ),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.grey[600]),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 24),
                   Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(12)),
                     padding: const EdgeInsets.all(4),
                     child: Row(
                       children: [
@@ -150,10 +165,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       margin: const EdgeInsets.only(bottom: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.red[50],
-                        borderRadius: BorderRadius.circular(8),
-                      ),
+                      decoration: BoxDecoration(color: Colors.red[50], borderRadius: BorderRadius.circular(8)),
                       child: Text(
                         authProvider.errorMessage!,
                         style: TextStyle(color: Colors.red[700]),
@@ -330,10 +342,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text("Already have an account? ", style: TextStyle(color: Colors.grey[600])),
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Login'),
-                      ),
+                      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Login')),
                     ],
                   ),
                 ],

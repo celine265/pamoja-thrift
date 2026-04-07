@@ -1,0 +1,92 @@
+import 'package:flutter/material.dart';
+import '../providers/auth_provider.dart';
+import '../models/user_model.dart';
+import 'signup_screen.dart';
+import 'buyer/buyer_main_screen.dart';
+
+class WelcomeScreen extends StatefulWidget {
+  const WelcomeScreen({super.key});
+
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> {
+  final AuthProvider _authProvider = AuthProvider();
+
+  Future<void> _signInWithGoogle() async {
+    _authProvider.setSelectedRole(UserRole.buyer);
+    await _authProvider.signInWithGoogle();
+  }
+
+  void _signUpAsSeller() {
+    _authProvider.setSelectedRole(UserRole.seller);
+    Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupScreen()));
+  }
+
+  void _continueAsCustomer() {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const BuyerMainScreen()),
+      (route) => false,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 60),
+                const Icon(Icons.shopping_bag, size: 100, color: Colors.teal),
+                const SizedBox(height: 24),
+                Text(
+                  'Welcome to PAMOJA THRIFT',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: Colors.teal),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Buy & Sell Second-Hand Clothing',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.grey[600]),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 60),
+                ElevatedButton.icon(
+                  onPressed: _signInWithGoogle,
+                  icon: const Icon(Icons.g_mobiledata, size: 28),
+                  label: const Text('Sign in with Google', style: TextStyle(fontSize: 18)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                TextButton(
+                  onPressed: _signUpAsSeller,
+                  child: const Text('Sign up as Seller or Buyer', style: TextStyle(fontSize: 16)),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: _continueAsCustomer,
+                  child: const Text('Continue as Customer', style: TextStyle(fontSize: 16)),
+                ),
+                const SizedBox(height: 60),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

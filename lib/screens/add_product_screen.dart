@@ -11,9 +11,8 @@ import '../widgets/custom_text_field.dart';
 
 class AddProductScreen extends StatefulWidget {
   final ProductModel? product;
-  final VoidCallback? onSaved;
 
-  const AddProductScreen({super.key, this.product, this.onSaved});
+  const AddProductScreen({super.key, this.product});
 
   @override
   State<AddProductScreen> createState() => _AddProductScreenState();
@@ -39,7 +38,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final List<String> _allSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
   bool _isSold = false;
 
-  static const int maxImages = 10;
+  static const int maxImages = 5;
 
   @override
   void initState() {
@@ -148,13 +147,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library),
-              title: const Text('Choose Multiple from Gallery'),
+              title: const Text('Choose  from Gallery'),
               onTap: () {
                 Navigator.pop(context);
                 _pickImages(ImageSource.gallery);
               },
             ),
-
             ListTile(
               leading: const Icon(Icons.camera_alt),
               title: const Text('Take a Photo'),
@@ -176,75 +174,64 @@ class _AddProductScreenState extends State<AddProductScreen> {
       return;
     }
 
-    if (_totalImageCount == 0) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Please add at least one product image')));
-      return;
-    }
-
     setState(() => _isLoading = true);
 
     try {
       final authProvider = context.read<AuthProvider>();
-
-      // ✅ FIX: check user
       if (authProvider.user == null) {
-        throw Exception("User not logged in");
+        throw Exception('User not logged in');
       }
 
-      // Generate product ID
       final productId = widget.product?.id ?? DateTime.now().millisecondsSinceEpoch.toString();
 
       List<String> imageUrls = [];
+      List<String> thumbnailUrls = [];
 
       if (_selectedImages.isNotEmpty) {
-        print("Uploading ${_selectedImages.length} images...");
-        imageUrls = await _storageService.uploadProductImages(_selectedImages, productId);
-
-        print("Uploaded URLs: $imageUrls");
-
-        if (imageUrls.isEmpty) {
-          throw Exception("Image upload failed");
+        final detailedResults = await _storageService.uploadProductImagesWithThumbnailsDetailed(
+          _selectedImages,
+          productId,
+        );
+        for (final result in detailedResults) {
+          imageUrls.add(result['main']!);
+          thumbnailUrls.add(result['thumbnail']!);
         }
       }
 
-      // Combine existing + new
       if (widget.product != null && _existingImageUrls.isNotEmpty) {
+        final existingThumbnails = List<String>.from(widget.product!.thumbnailUrls);
         imageUrls = [..._existingImageUrls, ...imageUrls];
+        thumbnailUrls = [...existingThumbnails, ...thumbnailUrls];
       }
-
-      final price = double.tryParse(_priceController.text.trim()) ?? 0;
-
-      final stock = int.tryParse(_stockController.text.trim()) ?? 0;
 
       final product = ProductModel(
         id: productId,
         name: _nameController.text.trim(),
-        price: price,
+        price: double.parse(_priceController.text.trim()),
         imageUrls: imageUrls,
+        thumbnailUrls: thumbnailUrls,
         category: _selectedCategory,
         sizes: _selectedSizes,
-        stock: stock,
+        stock: int.parse(_stockController.text.trim()),
         sellerId: authProvider.user!.uid,
         description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
         condition: widget.product?.condition ?? 'New',
         isSold: _isSold,
       );
 
-      // Save to Firestore
-      await _productService.addProduct(product);
+      if (widget.product != null) {
+        await _productService.updateProduct(widget.product!.id, product);
+      } else {
+        await _productService.addProduct(product);
+      }
 
       if (mounted) {
-        widget.onSaved?.call();
         Navigator.pop(context);
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(widget.product != null ? 'Product updated!' : 'Product added!')));
       }
     } catch (e) {
-      print("ERROR: $e");
-
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to save product: $e')));
       }
@@ -267,6 +254,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Container(
+                height: 200,
                 decoration: BoxDecoration(
                   color: Colors.grey[100],
                   borderRadius: BorderRadius.circular(12),
@@ -289,14 +277,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     TextButton.icon(
                       onPressed: _showImageSourceDialog,
                       icon: const Icon(Icons.refresh),
-                      label: Text('Change All'),
+                      label: const Text('Change All'),
                     ),
                 ],
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
-                  '${_totalImageCount}/$maxImages images added',
+                  '$_totalImageCount/$maxImages images',
                   style: TextStyle(color: Colors.grey[600], fontSize: 12),
                   textAlign: TextAlign.center,
                 ),
@@ -410,7 +398,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       )
                     : Text(
-                        widget.product != null ? 'Update Product' : 'Save Product',
+                        widget.product != null ? 'Update Product' : 'Add Product',
                         style: const TextStyle(fontSize: 16),
                       ),
               ),
@@ -482,6 +470,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: Colors.teal, borderRadius: BorderRadius.circular(4)),
+              child: const Text('PRIMARY', style: TextStyle(color: Colors.white, fontSize: 10)),
             ),
           ),
       ],

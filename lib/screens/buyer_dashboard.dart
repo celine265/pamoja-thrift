@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../providers/auth_provider.dart';
 import '../models/product_model.dart';
 import '../services/product_service.dart';
 import '../models/cart_model.dart';
-import '../widgets/product_image_widgets.dart';
 import 'cart_screen.dart';
 
 class BuyerDashboard extends StatefulWidget {
@@ -225,8 +225,17 @@ class _ProductCard extends StatelessWidget {
             flex: 3,
             child: ClipRRect(
               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-              child: ProductThumbnail(
+              child: CachedNetworkImage(
                 imageUrl: product.primaryImageUrl,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => Container(
+                  color: Colors.grey[200],
+                  child: const Center(child: CircularProgressIndicator()),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  color: Colors.grey[200],
+                  child: const Icon(Icons.image_not_supported, size: 48, color: Colors.grey),
+                ),
               ),
             ),
           ),

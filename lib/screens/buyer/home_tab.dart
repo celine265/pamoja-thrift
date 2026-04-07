@@ -4,26 +4,25 @@ import '../../models/product_model.dart';
 import '../../models/cart_model.dart';
 import '../../services/product_service.dart';
 import '../../providers/cart_provider.dart';
-import '../../widgets/product_image_widgets.dart';
+import '../../utils/constants.dart';
 import 'product_detail_screen.dart';
 
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key});
 
   @override
-  State<HomeTab> createState() => HomeTabState();
+  State<HomeTab> createState() => _HomeTabState();
 }
 
-class HomeTabState extends State<HomeTab> {
+class _HomeTabState extends State<HomeTab> {
   final ProductService _productService = ProductService();
   List<ProductModel> _products = [];
   List<ProductModel> _filteredProducts = [];
   String _selectedCategory = 'All';
   bool _isLoading = true;
 
-  final List<String> _categories = ['All', 'Men', 'Women', 'Kids', 'Bags', 'Unisex'];
+  final List<String> _categories = ['All', 'Men', 'Women', 'Kids', 'Shoes'];
   final List<String> _sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
-  static const double _exchangeRate = 130.0;
 
   @override
   void initState() {
@@ -31,24 +30,21 @@ class HomeTabState extends State<HomeTab> {
     _loadProducts();
   }
 
-  Future<void> refresh() async {
-    await _loadProducts();
-  }
-
   Future<void> _loadProducts() async {
+    if (!mounted) return;
     setState(() => _isLoading = true);
     try {
       final products = await _productService.getAllProducts();
+      if (!mounted) return;
       setState(() {
         _products = products;
         _filteredProducts = products;
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isLoading = false);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to load products: $e')));
-      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to load products: $e')));
     }
   }
 
@@ -110,7 +106,7 @@ class HomeTabState extends State<HomeTab> {
   }
 
   String _formatPriceKsh(double price) {
-    return 'KSh ${(price * _exchangeRate).toStringAsFixed(0)}';
+    return 'KSh ${(price * AppConstants.exchangeRate).toStringAsFixed(0)}';
   }
 
   String _formatPriceUsd(double price) {
@@ -223,8 +219,13 @@ class _ProductCard extends StatelessWidget {
           children: [
             Expanded(
               flex: 3,
-              child: ProductThumbnail(
-                imageUrl: product.primaryImageUrl,
+              child: Image.network(
+                product.primaryImageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: Colors.grey[200],
+                  child: const Icon(Icons.image_not_supported, size: 48, color: Colors.grey),
+                ),
               ),
             ),
             Expanded(

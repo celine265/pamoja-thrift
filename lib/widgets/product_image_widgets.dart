@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 
 class ProductThumbnail extends StatelessWidget {
   final String imageUrl;
+  final String? thumbnailUrl;
   final double? width;
   final double? height;
   final BoxFit fit;
@@ -11,6 +12,7 @@ class ProductThumbnail extends StatelessWidget {
   const ProductThumbnail({
     super.key,
     required this.imageUrl,
+    this.thumbnailUrl,
     this.width,
     this.height,
     this.fit = BoxFit.cover,
@@ -19,12 +21,15 @@ class ProductThumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final urlToUse = thumbnailUrl ?? imageUrl;
+    final cacheWidth = thumbnailUrl != null ? 200 : (width?.toInt() ?? 300);
+    
     final imageWidget = CachedNetworkImage(
-      imageUrl: imageUrl,
+      imageUrl: urlToUse,
       width: width,
       height: height,
       fit: fit,
-      memCacheWidth: 300,
+      memCacheWidth: cacheWidth,
       placeholder: (context, url) => Container(
         width: width,
         height: height,

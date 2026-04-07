@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/product_model.dart';
 import '../../services/product_service.dart';
-import '../../widgets/product_image_widgets.dart';
 
 class SellerListingsTab extends StatefulWidget {
   const SellerListingsTab({super.key});
@@ -99,9 +99,13 @@ class _SellerListingsTabState extends State<SellerListingsTab> {
           Expanded(
             child: ClipRRect(
               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-              child: product.imageUrls.isNotEmpty
-                  ? ProductThumbnail(
+              child: product.primaryImageUrl.isNotEmpty
+                  ? CachedNetworkImage(
                       imageUrl: product.primaryImageUrl,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => _buildImagePlaceholder(),
+                      errorWidget: (_, __, ___) => _buildImagePlaceholder(),
                     )
                   : _buildImagePlaceholder(),
             ),

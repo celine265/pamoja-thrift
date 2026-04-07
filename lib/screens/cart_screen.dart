@@ -2,19 +2,95 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../providers/cart_provider.dart';
+import '../models/cart_model.dart';
 import '../models/order_model.dart';
+import '../models/user_model.dart';
 import '../services/order_service.dart';
 import '../providers/auth_provider.dart';
 import '../services/seller_service.dart';
+import '../services/product_service.dart';
+import '../utils/constants.dart';
+import 'signup_screen.dart';
 
-class CartScreen extends StatelessWidget {
+class CartScreen extends StatefulWidget {
   const CartScreen({Key? key}) : super(key: key);
+
+  @override
+  State<CartScreen> createState() => _CartScreenState();
+}
+
+class _CartScreenState extends State<CartScreen> {
+  final ProductService _productService = ProductService();
+  final Map<String, bool> _favouriteStatus = {};
+
+  Future<void> _toggleFavourite(String productId, String sellerId) async {
+    final authProvider = context.read<AuthProvider>();
+    final userId = authProvider.user?.uid;
+    if (userId == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please login to add favourites')),
+        );
+      }
+      return;
+    }
+
+    final isFavourited = _favouriteStatus[productId] ?? false;
+    
+    if (isFavourited) {
+      await _productService.removeFromFavourites(productId, userId);
+    } else {
+      final product = await _productService.getProduct(productId);
+      if (product != null) {
+        await _productService.addToFavourites(productId, userId);
+      }
+    }
+
+    setState(() {
+      _favouriteStatus[productId] = !isFavourited;
+    });
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(isFavourited ? 'Removed from favourites' : 'Added to favourites'),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    }
+  }
+
+  Future<void> _loadFavouriteStatus(List<CartItem> items) async {
+    final authProvider = context.read<AuthProvider>();
+    final userId = authProvider.user?.uid;
+    if (userId == null) return;
+
+    for (final item in items) {
+      final isFav = await _productService.isFavourited(item.productId, userId);
+      if (mounted) {
+        setState(() {
+          _favouriteStatus[item.productId] = isFav;
+        });
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cartProvider = context.read<CartProvider>();
+      if (cartProvider.items.isNotEmpty) {
+        _loadFavouriteStatus(cartProvider.items);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final cartProvider = context.watch<CartProvider>();
     final items = cartProvider.items;
-    const exchangeRate = 130.0;
+    const exchangeRate = AppConstants.exchangeRate;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Shopping Cart')),
@@ -105,6 +181,16 @@ class CartScreen extends StatelessWidget {
                                 Row(
                                   children: [
                                     IconButton(
+                                      icon: Icon(
+                                        _favouriteStatus[item.productId] == true
+                                            ? Icons.favorite
+                                            : Icons.favorite_border,
+                                        color: _favouriteStatus[item.productId] == true ? Colors.red : Colors.grey,
+                                      ),
+                                      onPressed: () => _toggleFavourite(item.productId, item.sellerId ?? ''),
+                                      tooltip: 'Add to favourites',
+                                    ),
+                                    IconButton(
                                       icon: const Icon(Icons.remove_circle_outline),
                                       onPressed: () => cartProvider.updateQuantity(index, -1),
                                     ),
@@ -190,7 +276,12 @@ class CartScreen extends StatelessWidget {
     final authProvider = context.read<AuthProvider>();
     final user = authProvider.user;
     if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please sign in to checkout')));
+      Navigator.pop(context);
+      authProvider.setSelectedRole(UserRole.buyer);
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const SignupScreen()),
+      );
       return;
     }
 

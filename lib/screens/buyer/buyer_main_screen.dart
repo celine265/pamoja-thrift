@@ -16,14 +16,13 @@ class BuyerMainScreen extends StatefulWidget {
 
 class _BuyerMainScreenState extends State<BuyerMainScreen> {
   int _currentIndex = 0;
-  final GlobalKey<HomeTabState> _homeTabKey = GlobalKey();
 
-  void _onTabChanged(int index) {
-    if (index == 0) {
-      _homeTabKey.currentState?.refresh();
-    }
-    setState(() => _currentIndex = index);
-  }
+  final List<Widget> _tabs = [
+    const HomeTab(),
+    const CategoriesTab(),
+    const MessagesTab(),
+    const ProfileTab(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -32,16 +31,11 @@ class _BuyerMainScreenState extends State<BuyerMainScreen> {
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: [
-          HomeTab(key: _homeTabKey),
-          const CategoriesTab(),
-          const MessagesTab(),
-          const ProfileTab(),
-        ],
+        children: _tabs,
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: _onTabChanged,
+        onDestinationSelected: (index) => setState(() => _currentIndex = index),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.category_outlined), selectedIcon: Icon(Icons.category), label: 'Categories'),

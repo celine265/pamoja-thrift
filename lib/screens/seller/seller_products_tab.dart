@@ -1,9 +1,13 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/product_model.dart';
 import '../../services/product_service.dart';
-import '../../widgets/product_image_widgets.dart';
+import '../../services/storage_service.dart';
+import '../../utils/constants.dart';
 import '../../screens/add_product_screen.dart';
 
 class SellerProductsTab extends StatefulWidget {
@@ -15,6 +19,7 @@ class SellerProductsTab extends StatefulWidget {
 
 class _SellerProductsTabState extends State<SellerProductsTab> {
   final ProductService _productService = ProductService();
+  final StorageService _storageService = StorageService();
   List<ProductModel> _products = [];
   bool _isLoading = true;
 
@@ -60,13 +65,11 @@ class _SellerProductsTabState extends State<SellerProductsTab> {
   }
 
   void _navigateToAddProduct() async {
-    await Navigator.push(context, MaterialPageRoute(builder: (context) => AddProductScreen(onSaved: _loadProducts)));
-    _loadProducts();
+    await Navigator.push(context, MaterialPageRoute(builder: (context) => const AddProductScreen()));
   }
 
   void _navigateToEditProduct(ProductModel product) async {
-    await Navigator.push(context, MaterialPageRoute(builder: (context) => AddProductScreen(product: product, onSaved: _loadProducts)));
-    _loadProducts();
+    await Navigator.push(context, MaterialPageRoute(builder: (context) => AddProductScreen(product: product)));
   }
 
   void _deleteProduct(ProductModel product) async {
@@ -89,6 +92,7 @@ class _SellerProductsTabState extends State<SellerProductsTab> {
     if (confirm == true) {
       try {
         await _productService.deleteProduct(product.id);
+        await _storageService.deleteProductImages(product.id);
         _loadProducts();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${product.name} deleted')));
@@ -146,10 +150,23 @@ class _SellerProductsTabState extends State<SellerProductsTab> {
                           children: [
                             ClipRRect(
                               borderRadius: BorderRadius.circular(8),
-                              child: ProductThumbnail(
+                              child: CachedNetworkImage(
                                 imageUrl: product.primaryImageUrl,
                                 width: 80,
                                 height: 80,
+                                fit: BoxFit.cover,
+                                placeholder: (context, url) => Container(
+                                  width: 80,
+                                  height: 80,
+                                  color: Colors.grey[200],
+                                  child: const Center(child: CircularProgressIndicator()),
+                                ),
+                                errorWidget: (context, url, error) => Container(
+                                  width: 80,
+                                  height: 80,
+                                  color: Colors.grey[200],
+                                  child: const Icon(Icons.image_not_supported, color: Colors.grey),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -160,7 +177,7 @@ class _SellerProductsTabState extends State<SellerProductsTab> {
                                   Text(product.name, style: Theme.of(context).textTheme.titleMedium),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'KSh ${(product.price * 130).toStringAsFixed(0)}',
+                                    'KSh ${(product.price * AppConstants.exchangeRate).toStringAsFixed(0)}',
                                     style: TextStyle(
                                       color: Theme.of(context).colorScheme.primary,
                                       fontWeight: FontWeight.bold,

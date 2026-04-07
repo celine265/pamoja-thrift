@@ -3,6 +3,7 @@ class ProductModel {
   final String name;
   final double price;
   final List<String> imageUrls;
+  final List<String> thumbnailUrls;
   final String category;
   final List<String> sizes;
   final int stock;
@@ -10,12 +11,14 @@ class ProductModel {
   final String? description;
   final String condition;
   final bool isSold;
+  final List<String> favouriteBy;
 
   ProductModel({
     required this.id,
     required this.name,
     required this.price,
     required this.imageUrls,
+    this.thumbnailUrls = const [],
     required this.category,
     required this.sizes,
     required this.stock,
@@ -23,9 +26,11 @@ class ProductModel {
     this.description,
     this.condition = 'New',
     this.isSold = false,
+    this.favouriteBy = const [],
   });
 
   String get primaryImageUrl => imageUrls.isNotEmpty ? imageUrls.first : '';
+  String get primaryThumbnailUrl => thumbnailUrls.isNotEmpty ? thumbnailUrls.first : (imageUrls.isNotEmpty ? imageUrls.first : '');
 
   factory ProductModel.fromFirestore(Map<String, dynamic> data, String docId) {
     final dynamic imageData = data['imageUrls'];
@@ -44,11 +49,20 @@ class ProductModel {
       }
     }
 
+    final dynamic thumbnailData = data['thumbnailUrls'];
+    List<String> thumbnailUrlsList;
+    if (thumbnailData is List) {
+      thumbnailUrlsList = thumbnailData.map((e) => e.toString()).toList();
+    } else {
+      thumbnailUrlsList = [];
+    }
+
     return ProductModel(
       id: docId,
       name: data['name'] ?? '',
       price: (data['price'] ?? 0).toDouble(),
       imageUrls: imageUrlsList,
+      thumbnailUrls: thumbnailUrlsList,
       category: data['category'] ?? '',
       sizes: List<String>.from(data['sizes'] ?? []),
       stock: data['stock'] ?? 0,
@@ -56,15 +70,16 @@ class ProductModel {
       description: data['description'],
       condition: data['condition'] ?? 'New',
       isSold: data['isSold'] ?? false,
+      favouriteBy: List<String>.from(data['favouriteBy'] ?? []),
     );
   }
 
   Map<String, dynamic> toFirestore() {
     return {
-      'id': id,
       'name': name,
       'price': price,
       'imageUrls': imageUrls,
+      'thumbnailUrls': thumbnailUrls,
       'category': category,
       'sizes': sizes,
       'stock': stock,
@@ -72,6 +87,7 @@ class ProductModel {
       'description': description,
       'condition': condition,
       'isSold': isSold,
+      'favouriteBy': favouriteBy,
     };
   }
 
@@ -80,6 +96,7 @@ class ProductModel {
     String? name,
     double? price,
     List<String>? imageUrls,
+    List<String>? thumbnailUrls,
     String? category,
     List<String>? sizes,
     int? stock,
@@ -87,12 +104,14 @@ class ProductModel {
     String? description,
     String? condition,
     bool? isSold,
+    List<String>? favouriteBy,
   }) {
     return ProductModel(
       id: id ?? this.id,
       name: name ?? this.name,
       price: price ?? this.price,
       imageUrls: imageUrls ?? this.imageUrls,
+      thumbnailUrls: thumbnailUrls ?? this.thumbnailUrls,
       category: category ?? this.category,
       sizes: sizes ?? this.sizes,
       stock: stock ?? this.stock,
@@ -100,6 +119,7 @@ class ProductModel {
       description: description ?? this.description,
       condition: condition ?? this.condition,
       isSold: isSold ?? this.isSold,
+      favouriteBy: favouriteBy ?? this.favouriteBy,
     );
   }
 }

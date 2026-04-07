@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/product_model.dart';
 import '../../services/product_service.dart';
 import '../../services/storage_service.dart';
+import '../../utils/constants.dart';
 import '../../widgets/product_image_widgets.dart';
 import '../add_product_screen.dart';
 
@@ -156,7 +157,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
 
                   // Price
                   Text(
-                    'KSh ${(product.price * 130).toStringAsFixed(0)}',
+                    'KSh ${(product.price * AppConstants.exchangeRate).toStringAsFixed(0)}',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                           color: Colors.teal,
                           fontWeight: FontWeight.bold,

@@ -4,7 +4,7 @@ import '../../models/product_model.dart';
 import '../../models/cart_model.dart';
 import '../../services/product_service.dart';
 import '../../providers/cart_provider.dart';
-import '../../widgets/product_image_widgets.dart';
+import '../../utils/constants.dart';
 import 'product_detail_screen.dart';
 
 class CategoriesTab extends StatelessWidget {
@@ -102,13 +102,16 @@ class _CategoryProductsScreenState extends State<_CategoryProductsScreen> {
   }
 
   Future<void> _loadProducts() async {
+    if (!mounted) return;
     try {
       final allProducts = await _productService.getAllProducts();
+      if (!mounted) return;
       setState(() {
         _products = allProducts.where((p) => p.category.toLowerCase() == widget.category.toLowerCase()).toList();
         _isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isLoading = false);
     }
   }
@@ -222,8 +225,13 @@ class _CategoryProductCard extends StatelessWidget {
           children: [
             Expanded(
               flex: 3,
-              child: ProductThumbnail(
-                imageUrl: product.primaryImageUrl,
+              child: Image.network(
+                product.primaryImageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: Colors.grey[200],
+                  child: const Icon(Icons.image_not_supported, size: 48, color: Colors.grey),
+                ),
               ),
             ),
             Expanded(
@@ -241,7 +249,7 @@ class _CategoryProductCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'KSh ${(product.price * 130).toStringAsFixed(0)}',
+                      'KSh ${(product.price * AppConstants.exchangeRate).toStringAsFixed(0)}',
                       style: TextStyle(color: Colors.teal[700], fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                     Text(

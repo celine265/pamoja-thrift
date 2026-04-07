@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../providers/auth_provider.dart';
 import '../models/product_model.dart';
 import '../services/product_service.dart';
-import '../widgets/product_image_widgets.dart';
+import '../services/storage_service.dart';
 import 'add_product_screen.dart';
 
 class SellerDashboard extends StatefulWidget {
@@ -15,6 +16,7 @@ class SellerDashboard extends StatefulWidget {
 
 class _SellerDashboardState extends State<SellerDashboard> {
   final ProductService _productService = ProductService();
+  final StorageService _storageService = StorageService();
   List<ProductModel> _products = [];
   bool _isLoading = true;
 
@@ -82,6 +84,7 @@ class _SellerDashboardState extends State<SellerDashboard> {
     if (confirm == true) {
       try {
         await _productService.deleteProduct(product.id);
+        await _storageService.deleteProductImages(product.id);
         _loadProducts();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -154,16 +157,29 @@ class _SellerDashboardState extends State<SellerDashboard> {
                           onTap: () => _navigateToEditProduct(product),
                           child: Padding(
                             padding: const EdgeInsets.all(12),
-                              child: Row(
-                                children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: ProductThumbnail(
-                                      imageUrl: product.primaryImageUrl,
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: CachedNetworkImage(
+                                    imageUrl: product.primaryImageUrl,
+                                    width: 80,
+                                    height: 80,
+                                    fit: BoxFit.cover,
+                                    placeholder: (context, url) => Container(
                                       width: 80,
                                       height: 80,
+                                      color: Colors.grey[200],
+                                      child: const Center(child: CircularProgressIndicator()),
+                                    ),
+                                    errorWidget: (context, url, error) => Container(
+                                      width: 80,
+                                      height: 80,
+                                      color: Colors.grey[200],
+                                      child: const Icon(Icons.image_not_supported, color: Colors.grey),
                                     ),
                                   ),
+                                ),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(

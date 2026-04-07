@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
 import 'signup_screen.dart';
+import 'buyer/buyer_main_screen.dart';
+import 'seller/seller_main_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -28,6 +30,24 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_formKey.currentState!.validate()) {
       final authProvider = context.read<AuthProvider>();
       await authProvider.login(_emailController.text.trim(), _passwordController.text);
+      
+      if (authProvider.isLoggedIn && mounted) {
+        _navigateToDashboard(authProvider.selectedRole);
+      }
+    }
+  }
+
+  void _navigateToDashboard(dynamic role) {
+    if (role == UserRole.seller) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const SellerMainScreen()),
+      );
+    } else {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const BuyerMainScreen()),
+      );
     }
   }
 

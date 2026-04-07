@@ -7,7 +7,7 @@ import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/theme_provider.dart';
 import 'theme/app_theme.dart';
-import 'screens/login_screen.dart';
+import 'screens/welcome_screen.dart';
 import 'screens/buyer/buyer_main_screen.dart';
 import 'screens/seller/seller_main_screen.dart';
 
@@ -54,7 +54,7 @@ class AuthGate extends StatelessWidget {
     if (authProvider.isLoggedIn) {
       return const _DashboardRouter();
     } else {
-      return const LoginScreen();
+      return const WelcomeScreen();
     }
   }
 }
