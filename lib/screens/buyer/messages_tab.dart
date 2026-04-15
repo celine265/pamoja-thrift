@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/chat_service.dart';
 import '../../providers/auth_provider.dart';
+import '../../theme/app_theme.dart';
 import 'chat_screen.dart';
 
 class MessagesTab extends StatelessWidget {
@@ -64,7 +65,7 @@ class MessagesTab extends StatelessWidget {
 
               return ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: Colors.teal,
+                  backgroundColor: AppColors.primary,
                   child: Text(otherName.isNotEmpty ? otherName[0].toUpperCase() : '?', style: const TextStyle(color: Colors.white)),
                 ),
                 title: Text(otherName, style: const TextStyle(fontWeight: FontWeight.bold)),

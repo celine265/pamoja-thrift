@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../theme/app_theme.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/storage_service.dart';
@@ -167,10 +168,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  'Sign in to access your profile and orders',
-                  style: TextStyle(color: Colors.grey[600]),
-                ),
+                Text('Sign in to access your profile and orders', style: TextStyle(color: Colors.grey[600])),
                 const SizedBox(height: 32),
                 SizedBox(
                   width: double.infinity,
@@ -207,9 +205,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   icon: const Icon(Icons.arrow_back),
                   label: const Text('Back to Welcome'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-                  ),
+                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 24)),
                 ),
               ],
             ),
@@ -233,7 +229,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     children: [
                       CircleAvatar(
                         radius: 50,
-                        backgroundColor: Colors.teal,
+                        backgroundColor: AppColors.primary,
                         backgroundImage: _profileImageUrl != null
                             ? NetworkImage(_profileImageUrl!)
                             : (user.photoURL != null ? NetworkImage(user.photoURL!) : null),
@@ -253,9 +249,7 @@ class _ProfileTabState extends State<ProfileTab> {
                               color: Colors.black.withValues(alpha: 0.5),
                               shape: BoxShape.circle,
                             ),
-                            child: const Center(
-                              child: CircularProgressIndicator(color: Colors.white),
-                            ),
+                            child: const Center(child: CircularProgressIndicator(color: Colors.white)),
                           ),
                         ),
                     ],
@@ -267,7 +261,10 @@ class _ProfileTabState extends State<ProfileTab> {
                   style: TextStyle(color: Colors.grey[600], fontSize: 12),
                 ),
                 const SizedBox(height: 16),
-                Text(user.displayName ?? 'User', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                Text(
+                  user.displayName ?? 'User',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                ),
                 Text(user.email ?? '', style: TextStyle(color: Colors.grey[600])),
               ],
             ),
@@ -275,7 +272,7 @@ class _ProfileTabState extends State<ProfileTab> {
           const Divider(),
           ListTile(
             leading: const Icon(Icons.shopping_bag_outlined),
-            title: const Text('My Orders'),
+            title: const Text('View your Orders'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const OrdersScreen())),
           ),

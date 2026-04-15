@@ -5,6 +5,7 @@ import '../../models/cart_model.dart';
 import '../../services/product_service.dart';
 import '../../providers/cart_provider.dart';
 import '../../utils/constants.dart';
+import '../../theme/app_theme.dart';
 import 'product_detail_screen.dart';
 
 class CategoriesTab extends StatelessWidget {
@@ -66,8 +67,8 @@ class _CategoryCard extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: Colors.teal.withValues(alpha: 0.1), shape: BoxShape.circle),
-              child: Icon(icon, size: 48, color: Colors.teal),
+              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
+              child: Icon(icon, size: 48, color: AppColors.primary),
             ),
             const SizedBox(height: 12),
             Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -249,11 +250,11 @@ class _CategoryProductCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'KSh ${(product.price * AppConstants.exchangeRate).toStringAsFixed(0)}',
-                      style: TextStyle(color: Colors.teal[700], fontWeight: FontWeight.bold, fontSize: 13),
+                      'KSh ${product.price.toStringAsFixed(0)}',
+                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
                     ),
                     Text(
-                      '\$${product.price.toStringAsFixed(2)}',
+                      '\$${(product.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
                       style: TextStyle(color: Colors.grey[600], fontSize: 11),
                     ),
                     const Spacer(),

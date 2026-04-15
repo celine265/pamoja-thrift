@@ -3,6 +3,7 @@ import '../../models/product_model.dart';
 import '../../services/product_service.dart';
 import '../../services/storage_service.dart';
 import '../../utils/constants.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/product_image_widgets.dart';
 import '../add_product_screen.dart';
 
@@ -128,7 +129,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                     children: [
                       Chip(
                         label: Text(product.category),
-                        backgroundColor: Colors.teal.withValues(alpha: 0.1),
+                        backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                       ),
                       const SizedBox(width: 8),
                       Chip(
@@ -157,14 +158,14 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
 
                   // Price
                   Text(
-                    'KSh ${(product.price * AppConstants.exchangeRate).toStringAsFixed(0)}',
+                    'KSh ${product.price.toStringAsFixed(0)}',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: Colors.teal,
+                          color: AppColors.primary,
                           fontWeight: FontWeight.bold,
                         ),
                   ),
                   Text(
-                    '\$${product.price.toStringAsFixed(2)}',
+                    '\$${(product.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
                     style: TextStyle(fontSize: 18, color: Colors.grey[600]),
                   ),
                   const SizedBox(height: 16),
@@ -223,7 +224,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                       icon: const Icon(Icons.edit),
                       label: const Text('Edit Product'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.teal,
+                        backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),

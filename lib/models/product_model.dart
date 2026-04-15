@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class ProductModel {
   final String id;
   final String name;
@@ -12,6 +14,7 @@ class ProductModel {
   final String condition;
   final bool isSold;
   final List<String> favouriteBy;
+  final DateTime? createdAt;
 
   ProductModel({
     required this.id,
@@ -27,6 +30,7 @@ class ProductModel {
     this.condition = 'New',
     this.isSold = false,
     this.favouriteBy = const [],
+    this.createdAt,
   });
 
   String get primaryImageUrl => imageUrls.isNotEmpty ? imageUrls.first : '';
@@ -71,6 +75,7 @@ class ProductModel {
       condition: data['condition'] ?? 'New',
       isSold: data['isSold'] ?? false,
       favouriteBy: List<String>.from(data['favouriteBy'] ?? []),
+      createdAt: data['createdAt'] != null ? (data['createdAt'] is Timestamp ? (data['createdAt'] as Timestamp).toDate() : DateTime.tryParse(data['createdAt'].toString())) : null,
     );
   }
 
@@ -88,6 +93,7 @@ class ProductModel {
       'condition': condition,
       'isSold': isSold,
       'favouriteBy': favouriteBy,
+      'createdAt': createdAt ?? FieldValue.serverTimestamp(),
     };
   }
 
@@ -105,6 +111,7 @@ class ProductModel {
     String? condition,
     bool? isSold,
     List<String>? favouriteBy,
+    DateTime? createdAt,
   }) {
     return ProductModel(
       id: id ?? this.id,
@@ -120,6 +127,7 @@ class ProductModel {
       condition: condition ?? this.condition,
       isSold: isSold ?? this.isSold,
       favouriteBy: favouriteBy ?? this.favouriteBy,
+      createdAt: createdAt ?? this.createdAt,
     );
   }
 }

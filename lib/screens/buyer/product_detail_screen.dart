@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../models/product_model.dart';
 import '../../models/cart_model.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../services/chat_service.dart';
+import '../../services/seller_service.dart';
 import '../../utils/constants.dart';
+import '../../theme/app_theme.dart';
+import 'chat_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final ProductModel product;
@@ -18,8 +22,8 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   String? _selectedSize;
 
-  String _formatPriceKsh(double price) => 'KSh ${(price * AppConstants.exchangeRate).toStringAsFixed(0)}';
-  String _formatPriceUsd(double price) => '\$${price.toStringAsFixed(2)}';
+  String _formatPriceKsh(double price) => 'KSh ${price.toStringAsFixed(0)}';
+  String _formatPriceUsd(double price) => '\$${(price / AppConstants.exchangeRate).toStringAsFixed(2)}';
 
   void _addToCart() {
     if (_selectedSize == null) {
@@ -47,9 +51,35 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   void _contactSeller() async {
-    final Uri whatsappUri = Uri.parse('https://wa.me/?text=Hi, I\'m interested in ${widget.product.name}');
-    if (await canLaunchUrl(whatsappUri)) {
-      await launchUrl(whatsappUri, mode: LaunchMode.externalApplication);
+    final authProvider = context.read<AuthProvider>();
+    final currentUser = authProvider.user;
+    if (currentUser == null) return;
+
+    final sellerService = SellerService();
+    final seller = await sellerService.getSellerProfile(widget.product.sellerId);
+    final sellerName = seller?.name ?? seller?.shopName ?? 'Seller';
+
+    final chatService = ChatService();
+    final conversation = await chatService.getOrCreateConversation(
+      buyerId: currentUser.uid,
+      buyerName: currentUser.displayName ?? currentUser.email ?? 'Buyer',
+      sellerId: widget.product.sellerId,
+      sellerName: sellerName,
+      productId: widget.product.id,
+      productName: widget.product.name,
+    );
+
+    if (conversation != null && mounted) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            conversationId: conversation.conversationId,
+            otherUserId: widget.product.sellerId,
+            otherUserName: sellerName,
+          ),
+        ),
+      );
     }
   }
 
@@ -86,7 +116,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 children: [
                   Row(
                     children: [
-                      Chip(label: Text(widget.product.category), backgroundColor: Colors.teal.withValues(alpha: 0.1)),
+                      Chip(label: Text(widget.product.category), backgroundColor: AppColors.primary.withValues(alpha: 0.1)),
                       const SizedBox(width: 8),
                       Chip(label: Text('Stock: ${widget.product.stock}'), backgroundColor: Colors.orange.withValues(alpha: 0.1)),
                     ],
@@ -94,7 +124,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   const SizedBox(height: 12),
                   Text(widget.product.name, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
-                  Text(_formatPriceKsh(widget.product.price), style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: Colors.teal, fontWeight: FontWeight.bold)),
+                  Text(_formatPriceKsh(widget.product.price), style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
                   Text(_formatPriceUsd(widget.product.price), style: TextStyle(fontSize: 18, color: Colors.grey[600])),
                   const SizedBox(height: 16),
                   const Divider(),
@@ -109,7 +139,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         label: Text(size),
                         selected: isSelected,
                         onSelected: (_) => setState(() => _selectedSize = size),
-                        selectedColor: Colors.teal.withValues(alpha: 0.3),
+                        selectedColor: AppColors.primary.withValues(alpha: 0.3),
                         labelStyle: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal),
                       );
                     }).toList(),
@@ -130,8 +160,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       icon: const Icon(Icons.chat_bubble_outline),
                       label: const Text('Contact Seller'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.teal,
-                        side: const BorderSide(color: Colors.teal),
+                        foregroundColor: AppColors.primary,
+                        side: const BorderSide(color: AppColors.primary),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),

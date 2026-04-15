@@ -6,7 +6,10 @@ import '../../models/product_model.dart';
 import '../../models/seller_profile_model.dart';
 import '../../services/product_service.dart';
 import '../../services/seller_service.dart';
+import '../../services/storage_service.dart';
 import '../../screens/add_product_screen.dart';
+import '../../utils/constants.dart';
+import '../../theme/app_theme.dart';
 
 class SellerHomeTab extends StatefulWidget {
   final VoidCallback? onViewMessages;
@@ -20,6 +23,7 @@ class SellerHomeTab extends StatefulWidget {
 class _SellerHomeTabState extends State<SellerHomeTab> {
   final ProductService _productService = ProductService();
   final SellerService _sellerService = SellerService();
+  final StorageService _storageService = StorageService();
   
   List<ProductModel> _products = [];
   SellerProfileModel? _sellerProfile;
@@ -62,6 +66,49 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
     return parts.isNotEmpty ? parts[0] : 'Seller';
   }
 
+  void _navigateToAddProduct() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (context) => const AddProductScreen()));
+    _loadData();
+  }
+
+  void _navigateToEditProduct(ProductModel product) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (context) => AddProductScreen(product: product)));
+    _loadData();
+  }
+
+  void _deleteProduct(ProductModel product) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Product'),
+        content: Text('Are you sure you want to delete "${product.name}"?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await _productService.deleteProduct(product.id);
+        await _storageService.deleteProductImages(product.id);
+        _loadData();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${product.name} deleted')));
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to delete product: $e')));
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -100,20 +147,14 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const AddProductScreen()),
-                    );
-                    _loadData();
-                  },
+                  onPressed: _navigateToAddProduct,
                   icon: const Icon(Icons.add, size: 28),
                   label: const Text(
                     'ADD ITEM',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.teal,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     shape: RoundedRectangleBorder(
@@ -334,6 +375,19 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                 ],
               ],
             ),
+          ),
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'edit') {
+                _navigateToEditProduct(product);
+              } else if (value == 'delete') {
+                _deleteProduct(product);
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+              const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
+            ],
           ),
         ],
       ),

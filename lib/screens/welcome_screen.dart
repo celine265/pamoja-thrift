@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
+import '../theme/app_theme.dart';
 import 'signup_screen.dart';
+import 'login_screen.dart';
 import 'buyer/buyer_main_screen.dart';
 
 class WelcomeScreen extends StatefulWidget {
@@ -44,13 +46,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 60),
-                const Icon(Icons.shopping_bag, size: 100, color: Colors.teal),
+                const Icon(Icons.shopping_bag, size: 100, color: AppColors.primary),
                 const SizedBox(height: 24),
                 Text(
                   'Welcome to PAMOJA THRIFT',
                   style: Theme.of(
                     context,
-                  ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: Colors.teal),
+                  ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
@@ -65,8 +67,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   icon: const Icon(Icons.g_mobiledata, size: 28),
                   label: const Text('Sign in with Google', style: TextStyle(fontSize: 18)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.teal,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: () =>
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => const LoginScreen())),
+                  child: const Text('Login with Email', style: TextStyle(fontSize: 18)),
+                  style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -74,7 +86,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 const SizedBox(height: 24),
                 TextButton(
                   onPressed: _signUpAsSeller,
-                  child: const Text('Sign up as Seller or Buyer', style: TextStyle(fontSize: 16)),
+                  child: const Text('Sign up ', style: TextStyle(fontSize: 16)),
                 ),
                 const SizedBox(height: 12),
                 TextButton(

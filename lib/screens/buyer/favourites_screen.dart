@@ -5,6 +5,7 @@ import '../../services/product_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/product_model.dart';
 import '../../utils/constants.dart';
+import '../../theme/app_theme.dart';
 
 class FavouritesScreen extends StatefulWidget {
   const FavouritesScreen({super.key});
@@ -137,11 +138,11 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'KSh ${(product.price * exchangeRate).toStringAsFixed(0)}',
-                                    style: const TextStyle(color: Colors.teal, fontWeight: FontWeight.bold),
+                                    'KSh ${product.price.toStringAsFixed(0)}',
+                                    style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
                                   ),
                                   Text(
-                                    '\$${product.price.toStringAsFixed(2)}',
+                                    '\$${(product.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
                                     style: TextStyle(color: Colors.grey[600], fontSize: 11),
                                   ),
                                 ],

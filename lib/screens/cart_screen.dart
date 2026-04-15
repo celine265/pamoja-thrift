@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import '../providers/cart_provider.dart';
 import '../models/cart_model.dart';
 import '../models/order_model.dart';
@@ -9,11 +8,15 @@ import '../services/order_service.dart';
 import '../providers/auth_provider.dart';
 import '../services/seller_service.dart';
 import '../services/product_service.dart';
-import '../utils/constants.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import '../widgets/cart_item_card.dart';
+import '../widgets/cart_summary.dart';
+import '../widgets/empty_cart.dart';
 import 'signup_screen.dart';
+import 'buyer/product_detail_screen.dart';
 
 class CartScreen extends StatefulWidget {
-  const CartScreen({Key? key}) : super(key: key);
+  const CartScreen({super.key});
 
   @override
   State<CartScreen> createState() => _CartScreenState();
@@ -21,43 +24,19 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   final ProductService _productService = ProductService();
+  final OrderService _orderService = OrderService();
+  final SellerService _sellerService = SellerService();
   final Map<String, bool> _favouriteStatus = {};
 
-  Future<void> _toggleFavourite(String productId, String sellerId) async {
-    final authProvider = context.read<AuthProvider>();
-    final userId = authProvider.user?.uid;
-    if (userId == null) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please login to add favourites')),
-        );
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final cartProvider = context.read<CartProvider>();
+      if (cartProvider.items.isNotEmpty) {
+        _loadFavouriteStatus(cartProvider.items);
       }
-      return;
-    }
-
-    final isFavourited = _favouriteStatus[productId] ?? false;
-    
-    if (isFavourited) {
-      await _productService.removeFromFavourites(productId, userId);
-    } else {
-      final product = await _productService.getProduct(productId);
-      if (product != null) {
-        await _productService.addToFavourites(productId, userId);
-      }
-    }
-
-    setState(() {
-      _favouriteStatus[productId] = !isFavourited;
     });
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(isFavourited ? 'Removed from favourites' : 'Added to favourites'),
-          duration: const Duration(seconds: 1),
-        ),
-      );
-    }
   }
 
   Future<void> _loadFavouriteStatus(List<CartItem> items) async {
@@ -75,40 +54,53 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final cartProvider = context.read<CartProvider>();
-      if (cartProvider.items.isNotEmpty) {
-        _loadFavouriteStatus(cartProvider.items);
+  Future<void> _toggleFavourite(String productId, String sellerId) async {
+    final authProvider = context.read<AuthProvider>();
+    final userId = authProvider.user?.uid;
+    if (userId == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please login to add favourites')),
+        );
       }
+      return;
+    }
+
+    final isFavourited = _favouriteStatus[productId] ?? false;
+
+    if (isFavourited) {
+      await _productService.removeFromFavourites(productId, userId);
+    } else {
+      await _productService.addToFavourites(productId, userId);
+    }
+
+    setState(() {
+      _favouriteStatus[productId] = !isFavourited;
     });
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(isFavourited ? 'Removed from favourites' : 'Added to favourites'),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final cartProvider = context.watch<CartProvider>();
     final items = cartProvider.items;
-    const exchangeRate = AppConstants.exchangeRate;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Shopping Cart')),
+      appBar: AppBar(
+        title: const Text('Shopping Cart'),
+        centerTitle: true,
+      ),
       body: items.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.shopping_cart_outlined, size: 64, color: Colors.grey[400]),
-                  const SizedBox(height: 16),
-                  Text('Your cart is empty', style: TextStyle(fontSize: 18, color: Colors.grey[600])),
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Continue Shopping'),
-                  ),
-                ],
-              ),
+          ? EmptyCart(
+              onContinueShopping: () => Navigator.pop(context),
             )
           : Column(
               children: [
@@ -118,170 +110,105 @@ class _CartScreenState extends State<CartScreen> {
                     itemCount: items.length,
                     itemBuilder: (context, index) {
                       final item = items[index];
-                      return Dismissible(
-                        key: Key(item.productId + item.selectedSize),
-                        direction: DismissDirection.endToStart,
-                        onDismissed: (_) => cartProvider.removeItem(index),
-                        background: Container(
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: 16),
-                          color: Colors.red,
-                          child: const Icon(Icons.delete, color: Colors.white),
-                        ),
-                        child: Card(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: CachedNetworkImage(
-                                    imageUrl: item.imageUrl,
-                                    width: 80,
-                                    height: 80,
-                                    fit: BoxFit.cover,
-                                    placeholder: (context, url) => Container(
-                                      width: 80,
-                                      height: 80,
-                                      color: Colors.grey[200],
-                                      child: const Center(child: CircularProgressIndicator()),
-                                    ),
-                                    errorWidget: (context, url, error) => Container(
-                                      width: 80,
-                                      height: 80,
-                                      color: Colors.grey[200],
-                                      child: const Icon(Icons.image_not_supported, color: Colors.grey),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(item.name, style: Theme.of(context).textTheme.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                      const SizedBox(height: 4),
-                                      Text('Size: ${item.selectedSize}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'KSh ${(item.price * exchangeRate).toStringAsFixed(0)}',
-                                        style: TextStyle(
-                                          color: Theme.of(context).colorScheme.primary,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      Text(
-                                        '\$${item.price.toStringAsFixed(2)}',
-                                        style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Row(
-                                  children: [
-                                    IconButton(
-                                      icon: Icon(
-                                        _favouriteStatus[item.productId] == true
-                                            ? Icons.favorite
-                                            : Icons.favorite_border,
-                                        color: _favouriteStatus[item.productId] == true ? Colors.red : Colors.grey,
-                                      ),
-                                      onPressed: () => _toggleFavourite(item.productId, item.sellerId ?? ''),
-                                      tooltip: 'Add to favourites',
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.remove_circle_outline),
-                                      onPressed: () => cartProvider.updateQuantity(index, -1),
-                                    ),
-                                    Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                    IconButton(
-                                      icon: const Icon(Icons.add_circle_outline),
-                                      onPressed: () => cartProvider.updateQuantity(index, 1),
-                                    ),
-                                  ],
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                  onPressed: () => cartProvider.removeItem(index),
-                                  tooltip: 'Remove item',
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                      return CartItemCard(
+                        item: item,
+                        index: index,
+                        isFavourited: _favouriteStatus[item.productId] ?? false,
+                        onIncrement: () => cartProvider.updateQuantity(index, 1),
+                        onDecrement: () => cartProvider.updateQuantity(index, -1),
+                        onDelete: () => _confirmDelete(context, cartProvider, index, item),
+                        onTap: () => _viewProduct(item),
+                        onToggleFavourite: () => _toggleFavourite(item.productId, item.sellerId ?? ''),
                       );
                     },
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.1),
-                        blurRadius: 8,
-                        offset: const Offset(0, -2),
-                      ),
-                    ],
-                  ),
-                  child: SafeArea(
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Total (${cartProvider.itemCount} items)',
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  'KSh ${(cartProvider.total * exchangeRate).toStringAsFixed(0)}',
-                                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                        color: Theme.of(context).colorScheme.primary,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                ),
-                                Text(
-                                  '\$${cartProvider.total.toStringAsFixed(2)}',
-                                  style: TextStyle(color: Colors.grey[600]),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          height: 50,
-                          child: ElevatedButton(
-                            onPressed: () => _checkout(context, cartProvider),
-                            child: const Text('Proceed to Checkout'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                CartSummary(
+                  itemCount: cartProvider.itemCount,
+                  total: cartProvider.total,
+                  onCheckout: () => _checkout(context, cartProvider),
                 ),
               ],
             ),
     );
   }
 
+  void _viewProduct(CartItem item) async {
+    final product = await _productService.getProduct(item.productId);
+    if (product != null && mounted) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProductDetailScreen(product: product),
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmDelete(BuildContext context, CartProvider cartProvider, int index, CartItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove Item'),
+        content: Text('Remove "${item.name}" from your cart?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      cartProvider.removeItem(index);
+    }
+  }
+
+  Future<bool> _callReceivePayment() async {
+    try {
+      final result = await FirebaseFunctions.instance
+          .httpsCallable('receivePayment')
+          .call();
+
+      if (mounted) {
+        final message = result.data is Map
+            ? result.data['message']
+            : result.data.toString();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Response: $message')),
+        );
+      }
+      return true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error calling function: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return false;
+    }
+  }
+
   Future<void> _checkout(BuildContext context, CartProvider cartProvider) async {
     final authProvider = context.read<AuthProvider>();
     final user = authProvider.user;
     if (user == null) {
-      Navigator.pop(context);
       authProvider.setSelectedRole(UserRole.buyer);
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const SignupScreen()),
-      );
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const SignupScreen()),
+        );
+      }
       return;
     }
 
@@ -291,14 +218,19 @@ class _CartScreenState extends State<CartScreen> {
       builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
-    try {
-      final orderService = OrderService();
-      final sellerService = SellerService();
+    final paymentSuccess = await _callReceivePayment();
+    if (!paymentSuccess) {
+      if (mounted) {
+        Navigator.pop(context);
+      }
+      return;
+    }
 
+    try {
       for (final item in cartProvider.items) {
         String sellerName = 'Unknown Seller';
         try {
-          final sellerNameData = await sellerService.getSellerName(item.sellerId ?? '');
+          final sellerNameData = await _sellerService.getSellerName(item.sellerId ?? '');
           if (sellerNameData != null) sellerName = sellerNameData;
         } catch (_) {}
 
@@ -320,32 +252,38 @@ class _CartScreenState extends State<CartScreen> {
           createdAt: DateTime.now(),
         );
 
-        await orderService.createOrder(order);
+        await _orderService.createOrder(order);
       }
 
       cartProvider.clearCart();
-      Navigator.pop(context);
+      if (mounted) {
+        Navigator.pop(context);
 
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          icon: const Icon(Icons.check_circle, color: Colors.green, size: 64),
-          title: const Text('Order Placed!'),
-          content: const Text('Your order has been placed successfully. The seller will contact you soon.'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.pop(context);
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            icon: const Icon(Icons.check_circle, color: Colors.green, size: 64),
+            title: const Text('Order Placed!'),
+            content: const Text('Your order has been placed successfully. The seller will contact you soon.'),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pop(context);
+                },
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
+      }
     } catch (e) {
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Checkout failed: $e')));
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Checkout failed: $e')),
+        );
+      }
     }
   }
 }

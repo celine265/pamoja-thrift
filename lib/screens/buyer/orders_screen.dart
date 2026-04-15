@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../models/order_model.dart';
 import '../../utils/constants.dart';
 import 'package:intl/intl.dart';
+import '../../theme/app_theme.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -125,8 +126,8 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text('Total:', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                                      Text('KSh ${(order.totalPrice * AppConstants.exchangeRate).toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.teal)),
-                                      Text('\$${order.totalPrice.toStringAsFixed(2)}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                      Text('KSh ${order.totalPrice.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primary)),
+                                      Text('\$${(order.totalPrice / AppConstants.exchangeRate).toStringAsFixed(2)}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
                                     ],
                                   ),
                                   Container(

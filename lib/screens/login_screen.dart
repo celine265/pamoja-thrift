@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
+import '../theme/app_theme.dart';
 import 'signup_screen.dart';
 import 'buyer/buyer_main_screen.dart';
 import 'seller/seller_main_screen.dart';
@@ -71,13 +72,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.shopping_bag, size: 80, color: Colors.teal),
+                  const Icon(Icons.shopping_bag, size: 80, color: AppColors.primary),
                   const SizedBox(height: 16),
                   Text(
                     'Pamoja Thrift',
                     style: Theme.of(
                       context,
-                    ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: Colors.teal),
+                    ).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
@@ -102,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
                                 color: authProvider.selectedRole == UserRole.buyer
-                                    ? Colors.teal
+                                    ? AppColors.primary
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                               ),
@@ -126,7 +127,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
                                 color: authProvider.selectedRole == UserRole.seller
-                                    ? Colors.teal
+                                    ? AppColors.primary
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                               ),
@@ -207,7 +208,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ElevatedButton(
                     onPressed: authProvider.isLoading ? null : _login,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.teal,
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

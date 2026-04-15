@@ -5,6 +5,7 @@ import '../../providers/auth_provider.dart';
 import '../../models/message_model.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../theme/app_theme.dart';
 
 class ChatScreen extends StatefulWidget {
   final String conversationId;
@@ -163,7 +164,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   const SizedBox(width: 8),
                   CircleAvatar(
-                    backgroundColor: Colors.teal,
+                    backgroundColor: AppColors.primary,
                     child: IconButton(
                       icon: const Icon(Icons.send, color: Colors.white),
                       onPressed: _sendMessage,
@@ -196,7 +197,7 @@ class _ChatBubble extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: isMe ? Colors.teal : Colors.grey[200],
+              color: isMe ? AppColors.primary : Colors.grey[200],
               borderRadius: BorderRadius.only(
                 topLeft: const Radius.circular(16),
                 topRight: const Radius.circular(16),

@@ -5,6 +5,8 @@ import '../providers/auth_provider.dart';
 import '../models/product_model.dart';
 import '../services/product_service.dart';
 import '../models/cart_model.dart';
+import '../utils/constants.dart';
+import '../theme/app_theme.dart';
 import 'cart_screen.dart';
 
 class BuyerDashboard extends StatefulWidget {
@@ -160,8 +162,8 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                     label: Text(category),
                     selected: isSelected,
                     onSelected: (_) => _filterByCategory(category),
-                    selectedColor: Colors.teal.withValues(alpha: 0.2),
-                    checkmarkColor: Colors.teal,
+                    selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                    checkmarkColor: AppColors.primary,
                   ),
                 );
               },
@@ -254,7 +256,7 @@ class _ProductCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '\$${product.price.toStringAsFixed(2)}',
+                    '\$${(product.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.bold,

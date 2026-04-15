@@ -5,6 +5,7 @@ import '../../services/order_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/order_model.dart';
 import '../../utils/constants.dart';
+import '../../theme/app_theme.dart';
 import 'package:intl/intl.dart';
 
 class SellerOrdersTab extends StatefulWidget {
@@ -140,7 +141,7 @@ class _SellerOrdersTabState extends State<SellerOrdersTab> {
                                         Text(order.productName, style: const TextStyle(fontWeight: FontWeight.bold), maxLines: 2, overflow: TextOverflow.ellipsis),
                                         const SizedBox(height: 4),
                                         Text('Size: ${order.size} | Qty: ${order.quantity}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                                        Text('KSh ${(order.totalPrice * AppConstants.exchangeRate).toStringAsFixed(0)}', style: TextStyle(color: Colors.teal, fontWeight: FontWeight.bold)),
+                                        Text('KSh ${order.totalPrice.toStringAsFixed(0)}', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
                                       ],
                                     ),
                                   ),

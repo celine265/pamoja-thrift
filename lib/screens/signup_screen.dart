@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
+import '../theme/app_theme.dart';
 import 'login_screen.dart';
 import 'buyer/buyer_main_screen.dart';
+import 'seller/seller_main_screen.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -50,9 +52,10 @@ class _SignupScreenState extends State<SignupScreen> {
 
       if (result.authSuccess) {
         if (mounted) {
+          final isSeller = authProvider.selectedRole == UserRole.seller;
           Navigator.pushAndRemoveUntil(
             context,
-            MaterialPageRoute(builder: (_) => const BuyerMainScreen()),
+            MaterialPageRoute(builder: (_) => isSeller ? const SellerMainScreen() : const BuyerMainScreen()),
             (route) => false,
           );
         }
@@ -84,7 +87,7 @@ class _SignupScreenState extends State<SignupScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.teal),
+          icon: const Icon(Icons.arrow_back, color: AppColors.primary),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -102,7 +105,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     'Create Account',
                     style: Theme.of(
                       context,
-                    ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: Colors.teal),
+                    ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold, color: AppColors.primary),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 8),
@@ -123,7 +126,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
-                                color: authProvider.selectedRole == UserRole.buyer ? Colors.teal : Colors.transparent,
+                                color: authProvider.selectedRole == UserRole.buyer ? AppColors.primary : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -143,7 +146,7 @@ class _SignupScreenState extends State<SignupScreen> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
-                                color: authProvider.selectedRole == UserRole.seller ? Colors.teal : Colors.transparent,
+                                color: authProvider.selectedRole == UserRole.seller ? AppColors.primary : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -303,7 +306,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   ElevatedButton(
                     onPressed: authProvider.isLoading ? null : _signup,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.teal,
+                      backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),

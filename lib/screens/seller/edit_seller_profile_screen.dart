@@ -6,6 +6,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/seller_service.dart';
 import '../../services/storage_service.dart';
 import '../../models/seller_profile_model.dart';
+import '../../theme/app_theme.dart';
 
 class EditSellerProfileScreen extends StatefulWidget {
   final SellerProfileModel? profile;
@@ -112,7 +113,7 @@ class _EditSellerProfileScreenState extends State<EditSellerProfileScreen> {
                 children: [
                   CircleAvatar(
                     radius: 60,
-                    backgroundColor: Colors.teal,
+                    backgroundColor: AppColors.primary,
                     backgroundImage: _profileImage != null ? FileImage(_profileImage!) : null,
                     child: _profileImage == null
                         ? Text(
@@ -126,7 +127,7 @@ class _EditSellerProfileScreenState extends State<EditSellerProfileScreen> {
                     right: 0,
                     child: CircleAvatar(
                       radius: 18,
-                      backgroundColor: Colors.teal,
+                      backgroundColor: AppColors.primary,
                       child: IconButton(
                         icon: const Icon(Icons.camera_alt, size: 18, color: Colors.white),
                         onPressed: _pickImage,

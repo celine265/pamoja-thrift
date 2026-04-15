@@ -5,7 +5,7 @@ class SellerService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   Future<SellerProfileModel?> getSellerProfile(String uid) async {
-    final doc = await _firestore.collection('sellers').doc(uid).get();
+    final doc = await _firestore.collection('users').doc(uid).get();
     if (doc.exists) {
       return SellerProfileModel.fromFirestore(doc.data()!, doc.id);
     }
@@ -13,11 +13,11 @@ class SellerService {
   }
 
   Future<void> saveSellerProfile(SellerProfileModel seller) async {
-    await _firestore.collection('sellers').doc(seller.uid).set(seller.toFirestore());
+    await _firestore.collection('users').doc(seller.uid).update(seller.toFirestore());
   }
 
   Future<void> updateSellerProfile(String uid, Map<String, dynamic> updates) async {
-    await _firestore.collection('sellers').doc(uid).update(updates);
+    await _firestore.collection('users').doc(uid).update(updates);
   }
 
   Future<String?> getSellerName(String sellerId) async {

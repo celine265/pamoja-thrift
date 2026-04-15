@@ -110,7 +110,6 @@ class _SellerProductsTabState extends State<SellerProductsTab> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Products'),
-        actions: [IconButton(icon: const Icon(Icons.add), onPressed: _navigateToAddProduct, tooltip: 'Add Product')],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -177,7 +176,7 @@ class _SellerProductsTabState extends State<SellerProductsTab> {
                                   Text(product.name, style: Theme.of(context).textTheme.titleMedium),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'KSh ${(product.price * AppConstants.exchangeRate).toStringAsFixed(0)}',
+                                    'KSh ${product.price.toStringAsFixed(0)}',
                                     style: TextStyle(
                                       color: Theme.of(context).colorScheme.primary,
                                       fontWeight: FontWeight.bold,
@@ -226,13 +225,6 @@ class _SellerProductsTabState extends State<SellerProductsTab> {
                 },
               ),
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _navigateToAddProduct,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Product'),
-        backgroundColor: Colors.teal,
-        foregroundColor: Colors.white,
-      ),
     );
   }
 }

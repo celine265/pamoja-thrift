@@ -3,11 +3,13 @@ import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'dart:io';
+import 'dart:math';
 import '../providers/auth_provider.dart';
 import '../models/product_model.dart';
 import '../services/product_service.dart';
 import '../services/storage_service.dart';
 import '../widgets/custom_text_field.dart';
+import '../theme/app_theme.dart';
 
 class AddProductScreen extends StatefulWidget {
   final ProductModel? product;
@@ -27,6 +29,12 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final StorageService _storageService = StorageService();
   final ProductService _productService = ProductService();
   final ImagePicker _imagePicker = ImagePicker();
+  final Random _random = Random();
+
+  String _generateId() {
+    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    return List.generate(20, (_) => chars[_random.nextInt(chars.length)]).join();
+  }
 
   String _selectedCategory = 'Men';
   final List<String> _selectedSizes = ['M', 'L'];
@@ -182,7 +190,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         throw Exception('User not logged in');
       }
 
-      final productId = widget.product?.id ?? DateTime.now().millisecondsSinceEpoch.toString();
+      final productId = widget.product?.id ?? _generateId();
 
       List<String> imageUrls = [];
       List<String> thumbnailUrls = [];
@@ -204,9 +212,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
         thumbnailUrls = [...existingThumbnails, ...thumbnailUrls];
       }
 
+      final productName = _nameController.text.trim().split(' ').map((word) => word.isNotEmpty ? '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}' : '').join(' ');
+
       final product = ProductModel(
         id: productId,
-        name: _nameController.text.trim(),
+        name: productName,
         price: double.parse(_priceController.text.trim()),
         imageUrls: imageUrls,
         thumbnailUrls: thumbnailUrls,
@@ -350,31 +360,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         }
                       });
                     },
-                    selectedColor: Colors.teal.withValues(alpha: 0.2),
-                    checkmarkColor: Colors.teal,
+                    selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                    checkmarkColor: AppColors.primary,
                   );
                 }).toList(),
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Text('Mark as Sold', style: TextStyle(color: _isStockZero ? Colors.grey[500] : Colors.black87)),
-                  const Spacer(),
-                  Switch(
-                    value: _isSold,
-                    onChanged: _isStockZero
-                        ? null
-                        : (value) {
-                            setState(() => _isSold = value);
-                          },
-                    activeTrackColor: Colors.teal.withValues(alpha: 0.5),
-                    thumbColor: WidgetStateProperty.resolveWith((states) {
-                      if (_isStockZero) return Colors.grey;
-                      return states.contains(WidgetState.selected) ? Colors.teal : Colors.grey;
-                    }),
-                  ),
-                ],
-              ),
+
               if (_isStockZero) ...[
                 const SizedBox(height: 4),
                 Text(
@@ -386,7 +378,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               ElevatedButton(
                 onPressed: _isLoading ? null : _saveProduct,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.teal,
+                  backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -469,7 +461,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
             left: 4,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(color: Colors.teal, borderRadius: BorderRadius.circular(4)),
+              decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
               child: const Text('PRIMARY', style: TextStyle(color: Colors.white, fontSize: 10)),
             ),
           ),

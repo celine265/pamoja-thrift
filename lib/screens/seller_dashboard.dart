@@ -5,6 +5,8 @@ import '../providers/auth_provider.dart';
 import '../models/product_model.dart';
 import '../services/product_service.dart';
 import '../services/storage_service.dart';
+import '../utils/constants.dart';
+import '../theme/app_theme.dart';
 import 'add_product_screen.dart';
 
 class SellerDashboard extends StatefulWidget {
@@ -120,7 +122,7 @@ class _SellerDashboardState extends State<SellerDashboard> {
         onPressed: _navigateToAddProduct,
         icon: const Icon(Icons.add),
         label: const Text('Add Product'),
-        backgroundColor: Colors.teal,
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
       body: _isLoading
@@ -188,7 +190,7 @@ class _SellerDashboardState extends State<SellerDashboard> {
                                       Text(product.name, style: Theme.of(context).textTheme.titleMedium),
                                       const SizedBox(height: 4),
                                       Text(
-                                        '\$${product.price.toStringAsFixed(2)}',
+                                        '\$${(product.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
                                         style: TextStyle(
                                           color: Theme.of(context).colorScheme.primary,
                                           fontWeight: FontWeight.bold,

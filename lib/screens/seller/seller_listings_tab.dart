@@ -25,6 +25,7 @@ class _SellerListingsTabState extends State<SellerListingsTab> {
     setState(() => _isLoading = true);
     try {
       final products = await _productService.getAllProducts();
+      products.sort((a, b) => (b.createdAt ?? DateTime.now()).compareTo(a.createdAt ?? DateTime.now()));
       if (mounted) {
         setState(() {
           _products = products.where((p) => !p.isSold).toList();

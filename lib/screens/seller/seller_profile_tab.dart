@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../theme/app_theme.dart';
 import '../../services/storage_service.dart';
 import '../../services/seller_service.dart';
 import '../../services/user_service.dart';
 import '../../models/seller_profile_model.dart';
 import '../../screens/login_screen.dart';
+import '../../screens/welcome_screen.dart';
 import 'edit_seller_profile_screen.dart';
 
 class SellerProfileTab extends StatefulWidget {
@@ -215,7 +217,7 @@ class _SellerProfileTabState extends State<SellerProfileTab> {
                           children: [
                             CircleAvatar(
                               radius: 50,
-                              backgroundColor: Colors.teal,
+                              backgroundColor: AppColors.primary,
                               backgroundImage: _profileImageUrl != null
                                   ? NetworkImage(_profileImageUrl!)
                                   : null,
@@ -281,24 +283,13 @@ class _SellerProfileTabState extends State<SellerProfileTab> {
                   leading: const Icon(Icons.logout, color: Colors.red),
                   title: const Text('Logout', style: TextStyle(color: Colors.red)),
                   onTap: () async {
-                    final confirm = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Logout'),
-                        content: const Text('Are you sure you want to logout?'),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            style: TextButton.styleFrom(foregroundColor: Colors.red),
-                            child: const Text('Logout'),
-                          ),
-                        ],
-                      ),
-                    );
-
-                    if (confirm == true) {
-                      await authProvider.logout();
+                    await authProvider.logout();
+                    if (mounted) {
+                      Navigator.pushAndRemoveUntil(
+                        context,
+                        MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+                        (route) => false,
+                      );
                     }
                   },
                 ),
@@ -309,7 +300,7 @@ class _SellerProfileTabState extends State<SellerProfileTab> {
 
   Widget _buildInfoTile(IconData icon, String label, String value) {
     return ListTile(
-      leading: Icon(icon, color: Colors.teal),
+      leading: Icon(icon, color: AppColors.primary),
       title: Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
       subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
     );
