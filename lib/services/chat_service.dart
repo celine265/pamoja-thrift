@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import '../models/conversation_model.dart';
 import '../models/message_model.dart';
 
@@ -10,11 +11,18 @@ class ChatService {
   CollectionReference<Map<String, dynamic>> get _messages => _firestore.collection('messages');
 
   Stream<List<ConversationModel>> getConversationsStream(String userId) {
+    debugPrint('Getting conversations for userId: $userId');
     return _conversations
         .where('participantIds', arrayContains: userId)
         .orderBy('lastMessageTime', descending: true)
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) => ConversationModel.fromFirestore(doc.data(), doc.id)).toList());
+        .map((snapshot) {
+      debugPrint('Found ${snapshot.docs.length} conversations for userId: $userId');
+      for (final doc in snapshot.docs) {
+        debugPrint('Conversation: ${doc.id} - participants: ${doc.data()['participantIds']}');
+      }
+      return snapshot.docs.map((doc) => ConversationModel.fromFirestore(doc.data(), doc.id)).toList();
+    });
   }
 
   Stream<List<MessageModel>> getMessagesStream(String conversationId) {
@@ -25,7 +33,7 @@ class ChatService {
         .map((snapshot) => snapshot.docs.map((doc) => MessageModel.fromFirestore(doc.data(), doc.id)).toList());
   }
 
-  Future<ConversationModel?> getOrCreateConversation({
+Future<ConversationModel?> getOrCreateConversation({
     required String buyerId,
     required String buyerName,
     required String sellerId,
@@ -33,26 +41,37 @@ class ChatService {
     String? productId,
     String? productName,
   }) async {
-    final conversationId = buyerId + '_' + sellerId;
-    
-    final existingDoc = await _conversations.doc(conversationId).get();
-    if (existingDoc.exists) {
-      return ConversationModel.fromFirestore(existingDoc.data()!, existingDoc.id);
-    }
+    try {
+      final conversationId = buyerId + '_' + sellerId;
+      debugPrint('Creating conversation: $conversationId between buyer $buyerId and seller $sellerId');
+      
+      final existingDoc = await _conversations.doc(conversationId).get();
+      if (existingDoc.exists) {
+        debugPrint('Conversation already exists: $conversationId');
+        final data = existingDoc.data();
+        if (data != null) {
+          return ConversationModel.fromFirestore(data, existingDoc.id);
+        }
+      }
 
-    final conversation = ConversationModel(
-      conversationId: conversationId,
-      participantIds: [buyerId, sellerId],
-      participantNames: [buyerName, sellerName],
-      lastMessage: '',
-      lastMessageTime: DateTime.now(),
-      unreadCount: 0,
-      productId: productId,
-      productName: productName,
-    );
+      final conversation = ConversationModel(
+        conversationId: conversationId,
+        participantIds: [buyerId, sellerId],
+        participantNames: [buyerName, sellerName],
+        lastMessage: '',
+        lastMessageTime: DateTime.now(),
+        unreadCount: 0,
+        productId: productId,
+        productName: productName,
+      );
 
-    await _conversations.doc(conversationId).set(conversation.toFirestore());
-    return conversation;
+      await _conversations.doc(conversationId).set(conversation.toFirestore());
+      debugPrint('Created new conversation: $conversationId');
+      return conversation;
+    } catch (e) {
+      debugPrint('Error creating conversation: $e');
+      rethrow;
+}
   }
 
   Future<void> sendMessage({
@@ -67,34 +86,42 @@ class ChatService {
     String? productId,
     String? productName,
   }) async {
-    final message = MessageModel(
-      messageId: '',
-      conversationId: conversationId,
-      senderId: senderId,
-      senderName: senderName,
-      text: text,
-      timestamp: DateTime.now(),
-      read: false,
-    );
+    try {
+      final message = MessageModel(
+        messageId: '',
+        conversationId: conversationId,
+        senderId: senderId,
+        senderName: senderName,
+        text: text,
+        timestamp: DateTime.now(),
+        read: false,
+      );
 
-    await _messages.add(message.toFirestore());
+      await _messages.add(message.toFirestore());
+      debugPrint('Message added to conversation: $conversationId');
 
-    await _conversations.doc(conversationId).update({
-      'lastMessage': text,
-      'lastMessageTime': Timestamp.now(),
-    });
-
-    final existingDoc = await _conversations.doc(conversationId).get();
-    if (!existingDoc.exists) {
-      await _conversations.doc(conversationId).set({
-        'participantIds': [buyerId, sellerId],
-        'participantNames': [buyerName, sellerName],
+      await _conversations.doc(conversationId).update({
         'lastMessage': text,
         'lastMessageTime': Timestamp.now(),
-        'unreadCount': 0,
-        'productId': productId,
-        'productName': productName,
       });
+      debugPrint('Conversation updated: $conversationId');
+
+      final existingDoc = await _conversations.doc(conversationId).get();
+      if (!existingDoc.exists) {
+        await _conversations.doc(conversationId).set({
+          'participantIds': [buyerId, sellerId],
+          'participantNames': [buyerName, sellerName],
+          'lastMessage': text,
+          'lastMessageTime': Timestamp.now(),
+          'unreadCount': 0,
+          'productId': productId,
+          'productName': productName,
+        });
+        debugPrint('Created new conversation: $conversationId');
+      }
+    } catch (e) {
+      debugPrint('Error sending message: $e');
+      rethrow;
     }
   }
 

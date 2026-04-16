@@ -8,6 +8,7 @@ import '../../services/chat_service.dart';
 import '../../services/seller_service.dart';
 import '../../utils/constants.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/product_image_widgets.dart';
 import 'chat_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -92,13 +93,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             expandedHeight: 350,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
-              background: Image.network(
-                widget.product.primaryImageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: Colors.grey[200],
-                  child: const Icon(Icons.image_not_supported, size: 80, color: Colors.grey),
-                ),
+              background: ImageCarousel(
+                imageUrls: widget.product.imageUrls,
+                height: 350,
               ),
             ),
             actions: [

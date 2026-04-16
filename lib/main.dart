@@ -15,9 +15,10 @@ import 'screens/seller/seller_main_screen.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  await FirebaseAppCheck.instance.activate(
-    androidProvider: AndroidProvider.debug,
-  );
+
+  await FirebaseAppCheck.instance.activate(androidProvider: AndroidProvider.debug);
+  await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(false);
+
   runApp(const PamojaThriftApp());
 }
 

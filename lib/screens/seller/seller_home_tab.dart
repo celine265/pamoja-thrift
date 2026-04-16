@@ -207,15 +207,18 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                   ),
                 )
               else
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _products.length > 5 ? 5 : _products.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final product = _products[index];
-                    return _buildProductCard(product);
-                  },
+                Container(
+                  height: (_products.length > 5 ? 5 : _products.length) * 140.0,
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _products.length > 5 ? 5 : _products.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final product = _products[index];
+                      return _buildProductCard(product);
+                    },
+                  ),
                 ),
               
               const SizedBox(height: 32),
