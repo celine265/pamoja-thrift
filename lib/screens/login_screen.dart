@@ -4,6 +4,7 @@ import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
 import '../theme/app_theme.dart';
 import 'signup_screen.dart';
+import 'complete_profile_screen.dart';
 import 'buyer/buyer_main_screen.dart';
 import 'seller/seller_main_screen.dart';
 
@@ -30,15 +31,15 @@ class _LoginScreenState extends State<LoginScreen> {
   void _login() async {
     if (_formKey.currentState!.validate()) {
       final authProvider = context.read<AuthProvider>();
-      await authProvider.login(_emailController.text.trim(), _passwordController.text);
+      final success = await authProvider.login(_emailController.text.trim(), _passwordController.text);
       
-      if (authProvider.isLoggedIn && mounted) {
-        _navigateToDashboard(authProvider.selectedRole);
+      if (success && authProvider.isLoggedIn && mounted) {
+        _navigateToDashboard(authProvider.currentRole);
       }
     }
   }
 
-  void _navigateToDashboard(dynamic role) {
+  void _navigateToDashboard(UserRole role) {
     if (role == UserRole.seller) {
       Navigator.pushReplacement(
         context,
@@ -54,7 +55,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _signInWithGoogle() async {
     final authProvider = context.read<AuthProvider>();
-    await authProvider.signInWithGoogle();
+    final result = await authProvider.signInWithGoogle();
+    
+    if (result.success) {
+      if (result.needsRoleSelection && mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const CompleteProfileScreen()),
+        );
+      } else if (mounted) {
+        _navigateToDashboard(authProvider.currentRole);
+      }
+    }
   }
 
   @override
@@ -86,66 +98,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Buy & Sell Second-Hand Clothing',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.grey[600]),
                     textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 32),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    padding: const EdgeInsets.all(4),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => authProvider.setSelectedRole(UserRole.buyer),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                color: authProvider.selectedRole == UserRole.buyer
-                                    ? AppColors.primary
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                'Buyer',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: authProvider.selectedRole == UserRole.buyer
-                                      ? Colors.white
-                                      : Colors.grey[600],
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () => authProvider.setSelectedRole(UserRole.seller),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: BoxDecoration(
-                                color: authProvider.selectedRole == UserRole.seller
-                                    ? AppColors.primary
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                'Seller',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: authProvider.selectedRole == UserRole.seller
-                                      ? Colors.white
-                                      : Colors.grey[600],
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                   const SizedBox(height: 32),
                   if (authProvider.errorMessage != null)

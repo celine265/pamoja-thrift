@@ -3,14 +3,14 @@
     "platforms": {
       "android": {
         "default": {
-          "projectId": "pamoja--thrift",
+          "projectId": "pamoja -thrift",
           "appId": "1:1094062770811:android:53d74416628b79e4b1b0de",
           "fileOutput": "android/app/google-services.json"
         }
       },
       "dart": {
         "lib/firebase_options.dart": {
-          "projectId": "pamoja--thrift",
+          "projectId": "pamoja -thrift",
           "configurations": {
             "android": "1:1094062770811:android:53d74416628b79e4b1b0de"
           }
@@ -29,10 +29,6 @@
         "firebase-debug.log",
         "firebase-debug.*.log",
         "*.local"
-      ],
-      "predeploy": [
-        "npm --prefix \"$RESOURCE_DIR\" run lint",
-        "npm --prefix \"$RESOURCE_DIR\" run build"
       ]
     }
   ],

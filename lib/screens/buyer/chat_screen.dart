@@ -27,30 +27,13 @@ class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ChatService _chatService = ChatService();
-  List<MessageModel> _messages = [];
-  bool _isLoading = true;
+  Stream<List<MessageModel>>? _messagesStream;
 
   @override
   void initState() {
     super.initState();
     _chatService.markConversationAsRead(widget.conversationId, widget.otherUserId);
-    _loadMessages();
-  }
-
-  void _loadMessages() {
-    _chatService.getMessagesStream(widget.conversationId).listen((messages) {
-      if (mounted) {
-        setState(() {
-          _messages = messages;
-          _isLoading = false;
-        });
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (_scrollController.hasClients) {
-            _scrollController.animateTo(_scrollController.position.maxScrollExtent, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-          }
-        });
-      }
-    });
+    _messagesStream = _chatService.getMessagesStream(widget.conversationId);
   }
 
   void _sendMessage() async {
@@ -113,31 +96,74 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(
         children: [
           Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _messages.isEmpty
-                    ? Center(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.chat_bubble_outline, size: 48, color: Colors.grey[400]),
-                            const SizedBox(height: 12),
-                            Text('No messages yet', style: TextStyle(color: Colors.grey[600])),
-                            const SizedBox(height: 4),
-                            Text('Start the conversation!', style: TextStyle(color: Colors.grey[500], fontSize: 13)),
-                          ],
+            child: StreamBuilder<List<MessageModel>>(
+              stream: _messagesStream,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.error_outline, size: 48, color: Colors.red[400]),
+                        const SizedBox(height: 12),
+                        Text('Error loading messages', style: TextStyle(color: Colors.grey[600])),
+                        const SizedBox(height: 4),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              _messagesStream = _chatService.getMessagesStream(widget.conversationId);
+                            });
+                          },
+                          child: const Text('Retry'),
                         ),
-                      )
-                    : ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) {
-                          final message = _messages[index];
-                          final isMe = message.senderId == currentUserId;
-                          return _ChatBubble(message: message, isMe: isMe);
-                        },
-                      ),
+                      ],
+                    ),
+                  );
+                }
+
+                final messages = snapshot.data ?? [];
+
+                if (messages.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.chat_bubble_outline, size: 48, color: Colors.grey[400]),
+                        const SizedBox(height: 12),
+                        Text('No messages yet', style: TextStyle(color: Colors.grey[600])),
+                        const SizedBox(height: 4),
+                        Text('Start the conversation!', style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+                      ],
+                    ),
+                  );
+                }
+
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (_scrollController.hasClients) {
+                    _scrollController.animateTo(
+                      _scrollController.position.maxScrollExtent,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOut,
+                    );
+                  }
+                });
+
+                return ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.all(16),
+                  itemCount: messages.length,
+                  itemBuilder: (context, index) {
+                    final message = messages[index];
+                    final isMe = message.senderId == currentUserId;
+                    return _ChatBubble(message: message, isMe: isMe);
+                  },
+                );
+              },
+            ),
           ),
           Container(
             padding: const EdgeInsets.all(12),

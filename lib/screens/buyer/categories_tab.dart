@@ -149,6 +149,7 @@ class _CategoryProductsScreenState extends State<_CategoryProductsScreen> {
 
   void _onSizeSelected(ProductModel product, String size) {
     Navigator.pop(context);
+
     final cartProvider = context.read<CartProvider>();
     cartProvider.addItem(
       CartItem(
@@ -160,9 +161,22 @@ class _CategoryProductsScreenState extends State<_CategoryProductsScreen> {
         sellerId: product.sellerId,
       ),
     );
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('${product.name} added to cart!'), duration: const Duration(seconds: 1)));
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(12),
+        backgroundColor: Colors.orange,
+        duration: const Duration(seconds: 1),
+        content: Row(
+          children: [
+            const Icon(Icons.check_circle, color: Colors.white),
+            const SizedBox(width: 10),
+            Expanded(child: Text('${product.name} added to cart')),
+          ],
+        ),
+      ),
+    );
   }
 
   @override

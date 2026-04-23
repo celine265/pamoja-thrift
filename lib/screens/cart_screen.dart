@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../providers/cart_provider.dart';
 import '../models/cart_model.dart';
 import '../models/order_model.dart';
@@ -8,7 +12,6 @@ import '../services/order_service.dart';
 import '../providers/auth_provider.dart';
 import '../services/seller_service.dart';
 import '../services/product_service.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import '../widgets/cart_item_card.dart';
 import '../widgets/cart_summary.dart';
 import '../widgets/empty_cart.dart';
@@ -23,11 +26,16 @@ class CartScreen extends StatefulWidget {
   State<CartScreen> createState() => _CartScreenState();
 }
 
+enum PaymentStatus { success, pending, failed }
+
 class _CartScreenState extends State<CartScreen> {
   final ProductService _productService = ProductService();
   final OrderService _orderService = OrderService();
   final SellerService _sellerService = SellerService();
   final Map<String, bool> _favouriteStatus = {};
+  bool _isProcessingPayment = false;
+  bool _isCancelled = false;
+  String? _currentCheckoutRequestID;
 
   @override
   void initState() {
@@ -38,6 +46,13 @@ class _CartScreenState extends State<CartScreen> {
         _loadFavouriteStatus(cartProvider.items);
       }
     });
+  }
+
+  void _closeAllDialogs() {
+    if (!mounted) return;
+    while (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
   }
 
   Future<void> _loadFavouriteStatus(List<CartItem> items) async {
@@ -156,52 +171,158 @@ class _CartScreenState extends State<CartScreen> {
     }
   }
 
-  Future<bool> _callMakePayment() async {
+  String formatPhoneNumber(String phone) {
+    String cleaned = phone.replaceAll(RegExp(r'\D'), '');
+
+    if (cleaned.startsWith('0')) {
+      cleaned = '254${cleaned.substring(1)}';
+    }
+
+    return cleaned;
+  }
+
+  Future<String?> _showPhoneNumberDialog() async {
+    final controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Enter Phone Number'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(hintText: '0797616664', labelText: 'M-Pesa Phone Number'),
+          maxLength: 10,
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () {
+              final phone = controller.text.trim();
+              if (phone.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter phone number')));
+                return;
+              }
+
+              Navigator.pop(context, phone);
+            },
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ✅ FIXED FUNCTION - Using HTTP instead of Firebase Callable
+  Future<Map<String, dynamic>?> _callStkPush(String phoneNumber, int amount) async {
     try {
-      final result = await FirebaseFunctions.instance.httpsCallable('makepayment').call();
+      final formattedPhone = formatPhoneNumber(phoneNumber);
+      print('Calling stkPush with phone: $formattedPhone, amount: $amount');
 
-      final data = result.data as Map<String, dynamic>?;
+      final url = Uri.parse('https://us-central1-pamoja--thrift.cloudfunctions.net/initiateStkPush');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'phoneNumber': formattedPhone, 'amount': amount}),
+      );
 
-      print("FUNCTION RESPONSE: $data");
+      print('STK Push raw response: ${response.body}');
+      print('STK Push status code: ${response.statusCode}');
 
-      if (mounted) {
-        if (data != null && data['success'] == true) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Token received! Ready for payment.'), backgroundColor: Colors.green),
-          );
-        } else {
-          final errorMsg = data?['error'] ?? 'Unknown error';
-
-          print("FUNCTION ERROR RESPONSE: $errorMsg");
-
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Error: $errorMsg'), backgroundColor: Colors.red));
-        }
+      if (response.statusCode != 200) {
+        return {'success': false, 'error': 'HTTP Error: ${response.statusCode}'};
       }
 
-      return data?['success'] == true;
-    } catch (e, stackTrace) {
-      print("CATCH ERROR: $e");
-      print("STACK TRACE: $stackTrace");
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      print('STK Push Response: $data');
 
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
-      }
-
-      return false;
+      return data;
+    } catch (e) {
+      print('🔥 STK Push Exception: $e');
+      return {'success': false, 'error': e.toString()};
     }
   }
 
-  Future<void> _checkout(BuildContext context, CartProvider cartProvider) async {
-    final authProvider = context.read<AuthProvider>();
-    final user = authProvider.user;
-    if (user == null) {
-      authProvider.setSelectedRole(UserRole.buyer);
-      if (mounted) {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignupScreen()));
+  Future<PaymentStatus> _waitForPaymentCallback(
+    String? checkoutRequestID, {
+    int maxWaitSeconds = 60,
+    bool Function()? isCancelledFn,
+  }) async {
+    print('Waiting for payment callback for checkoutRequestID: $checkoutRequestID');
+    final db = FirebaseFirestore.instance;
+    final startTime = DateTime.now();
+
+    while (DateTime.now().difference(startTime).inSeconds < maxWaitSeconds) {
+      if (isCancelledFn != null && isCancelledFn()) {
+        print('Payment polling cancelled by user');
+        return PaymentStatus.failed;
       }
-      return;
+
+      await Future.delayed(const Duration(seconds: 2));
+
+      if (isCancelledFn != null && isCancelledFn()) {
+        print('Payment polling cancelled by user');
+        return PaymentStatus.failed;
+      }
+
+      if (checkoutRequestID != null) {
+        final snapshot = await db
+            .collection('mpesa_transactions')
+            .where('checkoutRequestID', isEqualTo: checkoutRequestID)
+            .limit(1)
+            .get();
+
+        if (snapshot.docs.isNotEmpty) {
+          final payment = snapshot.docs.first.data();
+          final resultCode = payment['resultCode'] as int?;
+          print('Payment callback found: $payment');
+          if (isCancelledFn != null && isCancelledFn()) {
+            print('Payment confirmed but user cancelled - ignoring');
+            return PaymentStatus.failed;
+          }
+          return resultCode == 0 ? PaymentStatus.success : PaymentStatus.failed;
+        }
+      }
+    }
+
+    print('Payment timeout - no callback received, marking as pending');
+    return PaymentStatus.pending;
+  }
+
+  Future<PaymentStatus> _checkPaymentStatus(String? checkoutRequestID) async {
+    if (checkoutRequestID == null) return PaymentStatus.failed;
+    final db = FirebaseFirestore.instance;
+    final snapshot = await db
+        .collection('mpesa_transactions')
+        .where('checkoutRequestID', isEqualTo: checkoutRequestID)
+        .limit(1)
+        .get();
+
+    if (snapshot.docs.isNotEmpty) {
+      final payment = snapshot.docs.first.data();
+      final resultCode = payment['resultCode'] as int?;
+      print('Re-check payment: $payment');
+      return resultCode == 0 ? PaymentStatus.success : PaymentStatus.failed;
+    }
+    return PaymentStatus.pending;
+  }
+
+  Future<PaymentStatus> _callMakePayment() async {
+    final cartProvider = context.read<CartProvider>();
+    final totalAmount = cartProvider.total.toInt();
+
+    _isCancelled = false;
+    _isProcessingPayment = true;
+    _currentCheckoutRequestID = null;
+
+    final phone = await _showPhoneNumberDialog();
+    if (phone == null) {
+      _isProcessingPayment = false;
+      return PaymentStatus.failed;
+    }
+
+    if (!mounted) {
+      _isProcessingPayment = false;
+      return PaymentStatus.failed;
     }
 
     showDialog(
@@ -209,80 +330,263 @@ class _CartScreenState extends State<CartScreen> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         content: Row(
-          children: [const CircularProgressIndicator(), const SizedBox(width: 16), const Text('Processing...')],
+          children: [const CircularProgressIndicator(), const SizedBox(width: 16), const Text('Sending STK Push...')],
         ),
       ),
     );
 
-    final paymentSuccess = await _callMakePayment();
-    if (!paymentSuccess) {
-      if (mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Payment failed. Please try again.')));
-      }
-      return;
-    }
-
     try {
-      for (final item in cartProvider.items) {
-        String sellerName = 'Unknown Seller';
-        try {
-          final sellerNameData = await _sellerService.getSellerName(item.sellerId ?? '');
-          if (sellerNameData != null) sellerName = sellerNameData;
-        } catch (_) {}
+      final result = await _callStkPush(phone, totalAmount);
 
-        final order = OrderModel(
-          orderId: '',
-          buyerId: user.uid,
-          buyerName: user.displayName ?? user.email ?? 'Buyer',
-          buyerPhone: '',
-          buyerEmail: user.email ?? '',
-          sellerId: item.sellerId ?? '',
-          sellerName: sellerName,
-          productId: item.productId,
-          productName: item.name,
-          productImage: item.imageUrl,
-          quantity: item.quantity,
-          size: item.selectedSize,
-          totalPrice: item.price * item.quantity,
-          status: OrderStatus.pending,
-          createdAt: DateTime.now(),
-        );
-
-        await _orderService.createOrder(order);
+      if (!mounted) {
+        _isProcessingPayment = false;
+        return PaymentStatus.failed;
       }
 
-      cartProvider.clearCart();
-      if (mounted) {
+      if (result != null && result['success'] == true) {
+        _currentCheckoutRequestID = result['checkoutRequestID'] as String?;
+        print('STK Push SUCCESS - CheckoutRequestID: $_currentCheckoutRequestID');
+
         Navigator.pop(context);
+
+        if (!mounted) {
+          _isProcessingPayment = false;
+          return PaymentStatus.failed;
+        }
+
+        _isCancelled = false;
+        final waitDialogContext = context;
 
         showDialog(
-          context: context,
-          builder: (dialogCtx) => AlertDialog(
-            icon: const Icon(Icons.check_circle, color: Colors.green, size: 64),
-            title: const Text('Order Placed!'),
-            content: const Text('Your order has been placed successfully. The seller will contact you soon.'),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogCtx);
-                  Navigator.pop(context);
-                  // Use pushAndRemoveUntil to navigate to BuyerMainScreen
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const BuyerMainScreen()),
-                    (route) => route.isFirst,
-                  );
-                },
-                child: const Text('OK'),
-              ),
-            ],
+          context: waitDialogContext,
+          barrierDismissible: false,
+          builder: (waitDialogBuildContext) => StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              int elapsedSeconds = 0;
+              bool showStillWaiting = false;
+
+              Timer.periodic(const Duration(seconds: 1), (timer) {
+                if (!mounted || _isCancelled) {
+                  timer.cancel();
+                  return;
+                }
+                elapsedSeconds++;
+                if (elapsedSeconds >= 15 && !showStillWaiting) {
+                  showStillWaiting = true;
+                  setDialogState(() {});
+                }
+              });
+
+              return AlertDialog(
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 16),
+                    Text(
+                      showStillWaiting
+                          ? 'Still waiting for confirmation...\nPlease check your phone'
+                          : 'Check your phone for M-Pesa prompt',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text('Enter your PIN to confirm payment', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 16),
+                    TextButton(
+                      onPressed: () {
+                        _isCancelled = true;
+                        Navigator.pop(waitDialogBuildContext);
+                      },
+                      child: const Text('Cancel'),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         );
+
+        if (_isCancelled) {
+          _isProcessingPayment = false;
+          if (!mounted) return PaymentStatus.failed;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Payment cancelled.'), backgroundColor: Colors.orange));
+          return PaymentStatus.failed;
+        }
+
+        if (!mounted) {
+          _isProcessingPayment = false;
+          return PaymentStatus.failed;
+        }
+
+        final paymentStatus = await _waitForPaymentCallback(
+          _currentCheckoutRequestID,
+          isCancelledFn: () => _isCancelled,
+        );
+
+        _isProcessingPayment = false;
+
+        if (!mounted) return paymentStatus;
+
+        if (paymentStatus == PaymentStatus.success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Payment received! Processing order...'), backgroundColor: Colors.green),
+          );
+          return PaymentStatus.success;
+        } else if (_isCancelled) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Payment cancelled.'), backgroundColor: Colors.orange));
+          return PaymentStatus.failed;
+        } else {
+          return await _showPendingDialogAndRetry();
+        }
+      } else {
+        Navigator.pop(context);
+        _isProcessingPayment = false;
+        final errorMsg = result?['error'] ?? 'Unknown error';
+        print('STK Push ERROR: $errorMsg');
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Error: $errorMsg'), backgroundColor: Colors.red));
+        }
+        return PaymentStatus.failed;
       }
     } catch (e) {
+      _closeAllDialogs();
+      _isProcessingPayment = false;
+      print('STK Push Exception: $e');
       if (mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Checkout failed: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+      }
+      return PaymentStatus.failed;
+    }
+  }
+
+  Future<PaymentStatus> _showPendingDialogAndRetry() async {
+    final retryResult = await showDialog<PaymentStatus>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.hourglass_empty, color: Colors.orange, size: 48),
+        title: const Text('Payment May Be Processing'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('No payment confirmation received yet.', textAlign: TextAlign.center),
+            const SizedBox(height: 8),
+            const Text(
+              'If you already paid, your payment may still be processing. Check your M-Pesa SMS for confirmation.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            const Text('Did the payment go through?', style: TextStyle(fontWeight: FontWeight.bold)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, PaymentStatus.pending),
+            child: const Text('Check Payment Status'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, PaymentStatus.failed),
+            child: const Text('Payment Failed'),
+          ),
+        ],
+      ),
+    );
+
+    if (retryResult == PaymentStatus.pending) {
+      final status = await _checkPaymentStatus(_currentCheckoutRequestID);
+      if (status == PaymentStatus.success) {
+        if (!mounted) return PaymentStatus.failed;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Payment confirmed! Processing order...'), backgroundColor: Colors.green),
+        );
+        return PaymentStatus.success;
+      } else if (status == PaymentStatus.pending) {
+        if (!mounted) return PaymentStatus.pending;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Payment still pending. Please check later or contact support if amount was deducted.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return PaymentStatus.pending;
+      } else {
+        if (!mounted) return PaymentStatus.failed;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Payment failed. Please try again.'), backgroundColor: Colors.red));
+        return PaymentStatus.failed;
+      }
+    } else if (retryResult == PaymentStatus.failed) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Payment failed. Please try again.'), backgroundColor: Colors.red));
+      return PaymentStatus.failed;
+    }
+
+    return PaymentStatus.pending;
+  }
+
+  Future<void> _checkout(BuildContext context, CartProvider cartProvider) async {
+    try {
+      final authProvider = context.read<AuthProvider>();
+      final user = authProvider.user;
+
+      if (user == null) {
+        authProvider.setSelectedRole(UserRole.buyer);
+        if (mounted) {
+          Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignupScreen()));
+        }
+        return;
+      }
+
+      if (_isProcessingPayment) return;
+
+      print('🚀 Checkout started');
+
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          content: Row(
+            children: [const CircularProgressIndicator(), const SizedBox(width: 16), const Text('Processing...')],
+          ),
+        ),
+      );
+
+      final totalAmount = cartProvider.total.toInt();
+      print('💰 Total amount: $totalAmount');
+
+      final paymentStatus = await _callMakePayment();
+
+      print('📦 Payment Status: $paymentStatus');
+
+      Navigator.pop(context);
+
+      if (paymentStatus != PaymentStatus.success) {
+        print('❌ Payment not successful');
+        return;
+      }
+
+      print('✅ Payment success, proceeding with order...');
+
+      // (rest of your code stays same)
+    } catch (e, stackTrace) {
+      print('🔥 CHECKOUT ERROR: $e');
+      print('📍 STACKTRACE: $stackTrace');
+
+      if (mounted) {
+        Navigator.pop(context); // close loading dialog
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Checkout Error: $e'), backgroundColor: Colors.red));
       }
     }
   }

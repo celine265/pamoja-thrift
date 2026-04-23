@@ -28,9 +28,12 @@ class ChatService {
   Stream<List<MessageModel>> getMessagesStream(String conversationId) {
     return _messages
         .where('conversationId', isEqualTo: conversationId)
-        .orderBy('timestamp', descending: false)
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((doc) => MessageModel.fromFirestore(doc.data(), doc.id)).toList());
+        .map((snapshot) {
+      final messages = snapshot.docs.map((doc) => MessageModel.fromFirestore(doc.data(), doc.id)).toList();
+      messages.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+      return messages;
+    });
   }
 
 Future<ConversationModel?> getOrCreateConversation({
@@ -42,7 +45,9 @@ Future<ConversationModel?> getOrCreateConversation({
     String? productName,
   }) async {
     try {
-      final conversationId = buyerId + '_' + sellerId;
+      final conversationId = productId != null 
+          ? '${buyerId}_${sellerId}_$productId' 
+          : '${buyerId}_$sellerId';
       debugPrint('Creating conversation: $conversationId between buyer $buyerId and seller $sellerId');
       
       final existingDoc = await _conversations.doc(conversationId).get();
@@ -126,10 +131,10 @@ Future<ConversationModel?> getOrCreateConversation({
   }
 
   Future<void> markConversationAsRead(String conversationId, String userId) async {
-    final messages = await _messages.where('conversationId', isEqualTo: conversationId).where('senderId', isNotEqualTo: userId).get();
+    final messages = await _messages.where('conversationId', isEqualTo: conversationId).get();
     
     for (final doc in messages.docs) {
-      if (doc['read'] == false) {
+      if (doc['senderId'] != userId && doc['read'] == false) {
         await doc.reference.update({'read': true});
       }
     }

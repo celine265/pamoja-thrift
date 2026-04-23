@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import '../../utils/constants.dart';
-import '../../theme/app_theme.dart';
 
 class CartSummary extends StatelessWidget {
   final int itemCount;
   final double total;
-  final VoidCallback onCheckout;
+  final VoidCallback? onCheckout;
+  final bool isLoading;
 
   const CartSummary({
     super.key,
     required this.itemCount,
     required this.total,
-    required this.onCheckout,
+    this.onCheckout,
+    this.isLoading = false,
   });
 
   @override
@@ -65,7 +66,7 @@ class CartSummary extends StatelessWidget {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: onCheckout,
+                onPressed: isLoading ? null : onCheckout,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
                   foregroundColor: Colors.white,
@@ -73,13 +74,22 @@ class CartSummary extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                child: const Text(
-                  'Proceed to Checkout',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                child: isLoading
+                    ? const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Text(
+                        'Proceed to Checkout',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
               ),
             ),
           ],

@@ -9,7 +9,7 @@ import '../../services/seller_service.dart';
 import '../../utils/constants.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/product_image_widgets.dart';
-import 'chat_screen.dart';
+import 'buyer_main_screen.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final ProductModel product;
@@ -71,15 +71,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
 
     if (conversation != null && mounted) {
-      Navigator.push(
-        context,
+      Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(
-          builder: (_) => ChatScreen(
+          builder: (_) => BuyerMainScreen(
+            initialTabIndex: 2,
             conversationId: conversation.conversationId,
             otherUserId: widget.product.sellerId,
             otherUserName: sellerName,
           ),
         ),
+        (route) => false,
       );
     }
   }

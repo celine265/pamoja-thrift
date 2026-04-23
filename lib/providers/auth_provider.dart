@@ -16,6 +16,18 @@ class SignupResult {
   });
 }
 
+class GoogleSignInResult {
+  final bool success;
+  final bool needsRoleSelection;
+  final String? errorMessage;
+
+  GoogleSignInResult({
+    required this.success,
+    this.needsRoleSelection = false,
+    this.errorMessage,
+  });
+}
+
 class AuthProvider extends ChangeNotifier {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
@@ -25,12 +37,14 @@ class AuthProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _errorMessage;
   UserRole _selectedRole = UserRole.buyer;
+  UserRole _currentRole = UserRole.buyer;
 
   User? get user => _user;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isLoggedIn => _user != null;
   UserRole get selectedRole => _selectedRole;
+  UserRole get currentRole => _currentRole;
 
   AuthProvider() {
     debugPrint('AuthProvider initialized');
@@ -46,7 +60,35 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _saveUserToFirestore(User firebaseUser, UserRole role, {String? name, String? phone, String? shopName, String? location}) async {
+  Future<UserRole> fetchUserRole(String uid) async {
+    try {
+      final userDoc = await _firestore.collection('users').doc(uid).get();
+      if (userDoc.exists) {
+        final roleString = userDoc.data()?['role'] as String?;
+        _currentRole = roleString == 'seller' ? UserRole.seller : UserRole.buyer;
+      } else {
+        _currentRole = UserRole.buyer;
+      }
+      notifyListeners();
+      return _currentRole;
+    } catch (e) {
+      debugPrint('Error fetching user role: $e');
+      _currentRole = UserRole.buyer;
+      return _currentRole;
+    }
+  }
+
+  Future<bool> userExistsInFirestore(String uid) async {
+    try {
+      final userDoc = await _firestore.collection('users').doc(uid).get();
+      return userDoc.exists;
+    } catch (e) {
+      debugPrint('Error checking user existence: $e');
+      return false;
+    }
+  }
+
+  Future<void> saveUserToFirestore(User firebaseUser, UserRole role, {String? name, String? phone, String? shopName, String? location}) async {
     final userDoc = _firestore.collection('users').doc(firebaseUser.uid);
     final docSnapshot = await userDoc.get();
 
@@ -85,7 +127,7 @@ class AuthProvider extends ChangeNotifier {
         password: password,
       );
       if (_user != null) {
-        await _saveUserToFirestore(_user!, _selectedRole);
+        await saveUserToFirestore(_user!, _selectedRole);
       }
     } on FirebaseAuthException catch (e) {
       _setError(_getErrorMessage(e.code));
@@ -120,7 +162,7 @@ class AuthProvider extends ChangeNotifier {
       
       if (newUser != null) {
         try {
-          await _saveUserToFirestore(
+          await saveUserToFirestore(
             newUser,
             _selectedRole,
             name: name,
@@ -163,28 +205,35 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
-  Future<void> login(String email, String password) async {
+Future<bool> login(String email, String password) async {
     _setLoading(true);
     _clearError();
+    bool loginSuccess = false;
     try {
       debugPrint('Starting login for email: $email');
-      await _auth.signInWithEmailAndPassword(
+      final credential = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
       debugPrint('Login successful');
+      loginSuccess = credential.user != null;
+      
+      if (credential.user != null) {
+        await fetchUserRole(credential.user!.uid);
+      }
     } on FirebaseAuthException catch (e) {
       debugPrint('FirebaseAuthException: ${e.code} - ${e.message}');
       _setError(_getErrorMessage(e.code));
     } catch (e, stackTrace) {
       debugPrint('Login error: $e');
       debugPrint('Stack trace: $stackTrace');
-      _setError('An unexpected error occurred: $e');
+      _setError('An unexpected error occurred');
     }
     _setLoading(false);
+return loginSuccess;
   }
 
-  Future<void> signInWithGoogle() async {
+Future<GoogleSignInResult> signInWithGoogle() async {
     _setLoading(true);
     _clearError();
     try {
@@ -193,7 +242,7 @@ class AuthProvider extends ChangeNotifier {
       if (googleUser == null) {
         debugPrint('Google sign in cancelled by user');
         _setLoading(false);
-        return;
+        return GoogleSignInResult(success: false);
       }
 
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
@@ -207,14 +256,24 @@ class AuthProvider extends ChangeNotifier {
       debugPrint('Google sign in successful: ${result.user?.uid}');
       
       if (result.user != null) {
-        await _saveUserToFirestore(result.user!, UserRole.buyer);
+        final exists = await userExistsInFirestore(result.user!.uid);
+        if (exists) {
+          await fetchUserRole(result.user!.uid);
+          return GoogleSignInResult(success: true);
+        } else {
+          _setLoading(false);
+          return GoogleSignInResult(success: true, needsRoleSelection: true);
+        }
       }
+      _setLoading(false);
+      return GoogleSignInResult(success: false, errorMessage: 'Failed to get user');
     } catch (e, stackTrace) {
       debugPrint('Google sign in error: $e');
       debugPrint('Stack trace: $stackTrace');
       _setError('Failed to sign in with Google: $e');
+      _setLoading(false);
+      return GoogleSignInResult(success: false, errorMessage: 'Failed to sign in with Google');
     }
-    _setLoading(false);
   }
 
   Future<void> logout() async {
