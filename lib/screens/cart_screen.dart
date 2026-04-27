@@ -36,6 +36,7 @@ class _CartScreenState extends State<CartScreen> {
   bool _isProcessingPayment = false;
   bool _isCancelled = false;
   String? _currentCheckoutRequestID;
+  StreamSubscription? _paymentSubscription;
 
   @override
   void initState() {
@@ -304,6 +305,40 @@ class _CartScreenState extends State<CartScreen> {
       return resultCode == 0 ? PaymentStatus.success : PaymentStatus.failed;
     }
     return PaymentStatus.pending;
+  }
+
+  void _listenToPayment(String checkoutRequestID) {
+    _paymentSubscription?.cancel(); // cancel old listener if any
+
+    _paymentSubscription = FirebaseFirestore.instance
+        .collection('mpesa_transactions')
+        .where('checkoutRequestID', isEqualTo: checkoutRequestID)
+        .limit(1)
+        .snapshots()
+        .listen((snapshot) {
+          if (!mounted) return;
+
+          if (snapshot.docs.isEmpty) return;
+
+          final data = snapshot.docs.first.data();
+          final resultCode = data['resultCode'];
+
+          if (resultCode == 0) {
+            _closeAllDialogs();
+
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Payment successful 🎉'), backgroundColor: Colors.green));
+
+            Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const BuyerMainScreen()));
+          } else {
+            _closeAllDialogs();
+
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Payment failed'), backgroundColor: Colors.red));
+          }
+        });
   }
 
   Future<PaymentStatus> _callMakePayment() async {
@@ -576,7 +611,98 @@ class _CartScreenState extends State<CartScreen> {
 
       print('✅ Payment success, proceeding with order...');
 
-      // (rest of your code stays same)
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Payment Successful!'),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 30),
+          action: SnackBarAction(label: 'OK', textColor: Colors.white, onPressed: () {}),
+        ),
+      );
+
+      final confirmOrder = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Confirm Order'),
+          content: const Text('Do you want to confirm your order?'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            ElevatedButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Confirm')),
+          ],
+        ),
+      );
+
+      if (confirmOrder != true) {
+        print('❌ Order confirmation cancelled');
+        return;
+      }
+
+      print('✅ Order confirmed, creating order...');
+
+      if (!mounted) return;
+
+      final loadingOverlay =
+          Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const Scaffold(body: Center(child: CircularProgressIndicator())),
+                ),
+              )
+              as Future<Object?>;
+
+      try {
+        final authProvider = context.read<AuthProvider>();
+        final userDoc = await FirebaseFirestore.instance.collection('users').doc(authProvider.user!.uid).get();
+        final userData = userDoc.data() ?? {};
+
+        for (final item in cartProvider.items) {
+          final order = OrderModel(
+            orderId: '',
+            buyerId: authProvider.user!.uid,
+            buyerName: userData['name'] ?? '',
+            buyerPhone: userData['phone'] ?? '',
+            buyerEmail: authProvider.user!.email ?? '',
+            sellerId: item.sellerId ?? '',
+            sellerName: '',
+            productId: item.productId,
+            productName: item.name,
+            productImage: item.imageUrl,
+            quantity: item.quantity,
+            size: item.selectedSize,
+            totalPrice: item.total,
+            status: OrderStatus.pending,
+            createdAt: DateTime.now(),
+          );
+
+          await _orderService.createOrder(order);
+        }
+
+        if (!mounted) return;
+
+        cartProvider.clearCart();
+
+        if (!mounted) return;
+
+        Navigator.pop(context);
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Order placed successfully!'), backgroundColor: Colors.green));
+
+        if (!mounted) return;
+
+        Navigator.pop(context);
+      } catch (e) {
+        print('🔥 ORDER ERROR: $e');
+        if (mounted) {
+          Navigator.pop(context);
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Order Error: $e'), backgroundColor: Colors.red));
+        }
+      }
     } catch (e, stackTrace) {
       print('🔥 CHECKOUT ERROR: $e');
       print('📍 STACKTRACE: $stackTrace');

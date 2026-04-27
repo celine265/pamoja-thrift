@@ -15,6 +15,7 @@ type MpesaCallbackBody = {
     stkCallback?: {
       ResultCode: number;
       ResultDesc: string;
+      CheckoutRequestID?: string;
       CallbackMetadata?: {
         Item: Array<{ Name: string; Value: string | number }>;
       };
@@ -68,7 +69,7 @@ async function getCallbackUrl(): Promise<string> {
   } catch (e) {
     logger.warn("Error fetching callback URL from config", e);
   }
-  return "https://mpesacallback-hrumx4d5da-uc.a.run.app";
+  return "https://mpesacallback-hrumx4d5da-uc.a.run.app/mpesaCallback";
 }
 
 export const initiateStkPush = onRequest(async (req, res) => {
@@ -175,12 +176,14 @@ export const mpesaCallback = onRequest(async (req, res) => {
       const amount = Number(getValue("Amount") || 0);
       const phoneNumber = String(getValue("PhoneNumber") || "");
       const transactionDate = String(getValue("TransactionDate") || "");
+      const checkoutRequestID = stkCallback.CheckoutRequestID || "";
 
       logger.info("Payment successful", {
         receiptNumber,
         amount,
         phoneNumber,
         transactionDate,
+        checkoutRequestID,
       });
 
       const existing = await db
@@ -198,6 +201,7 @@ export const mpesaCallback = onRequest(async (req, res) => {
         amount,
         phoneNumber,
         transactionDate,
+        checkoutRequestID,
         status: "SUCCESS",
         raw: stkCallback,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),

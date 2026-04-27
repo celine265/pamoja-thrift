@@ -212,7 +212,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
         thumbnailUrls = [...existingThumbnails, ...thumbnailUrls];
       }
 
-      final productName = _nameController.text.trim().split(' ').map((word) => word.isNotEmpty ? '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}' : '').join(' ');
+      final productName = _nameController.text
+          .trim()
+          .split(' ')
+          .map((word) => word.isNotEmpty ? '${word[0].toUpperCase()}${word.substring(1).toLowerCase()}' : '')
+          .join(' ');
 
       final product = ProductModel(
         id: productId,
@@ -305,6 +309,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 label: 'Product Name',
                 validator: (value) {
                   if (value == null || value.isEmpty) return 'Please enter product name';
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              CustomTextField(
+                controller: _buyingPriceController,
+                label: 'Buying Price (KSh)',
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                validator: (value) {
+                  if (value == null || value.isEmpty) return 'Please enter buying price';
+                  if (double.tryParse(value) == null) return 'Please enter a valid number';
                   return null;
                 },
               ),
