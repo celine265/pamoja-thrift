@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import '../providers/cart_provider.dart';
 import '../models/cart_model.dart';
 import '../models/order_model.dart';
@@ -18,6 +18,7 @@ import '../widgets/empty_cart.dart';
 import 'signup_screen.dart';
 import 'buyer/product_detail_screen.dart';
 import 'buyer/buyer_main_screen.dart';
+import 'order_confirmation_screen.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -213,31 +214,37 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   // ✅ FIXED FUNCTION - Using HTTP instead of Firebase Callable
-  Future<Map<String, dynamic>?> _callStkPush(String phoneNumber, int amount) async {
+  Future<Map<String, dynamic>?> _callStkPush(
+    String phoneNumber,
+    int amount,
+    String customerId,
+    String customerPhone,
+    String customerEmail,
+    String deliveryAddress,
+    List<Map<String, dynamic>> items,
+    String checkoutId,
+  ) async {
     try {
       final formattedPhone = formatPhoneNumber(phoneNumber);
-      print('Calling stkPush with phone: $formattedPhone, amount: $amount');
+      print('Calling makepayment with phone: $formattedPhone, amount: $amount');
 
-      final url = Uri.parse('https://us-central1-pamoja--thrift.cloudfunctions.net/initiateStkPush');
-      final response = await http.post(
-        url,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'phoneNumber': formattedPhone, 'amount': amount}),
-      );
+      final HttpsCallable callable = FirebaseFunctions.instance.httpsCallable('makepayment');
+      final result = await callable.call(<String, dynamic>{
+        'paymentMethod': 'mpesa',
+        'amount': amount,
+        'checkoutId': checkoutId,
+        'customerId': customerId,
+        'customerEmail': customerEmail,
+        'customerPhone': customerPhone,
+        'deliveryAddress': deliveryAddress,
+        'items': items,
+        'phoneNumber': formattedPhone,
+      });
 
-      print('STK Push raw response: ${response.body}');
-      print('STK Push status code: ${response.statusCode}');
-
-      if (response.statusCode != 200) {
-        return {'success': false, 'error': 'HTTP Error: ${response.statusCode}'};
-      }
-
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      print('STK Push Response: $data');
-
-      return data;
+      print('makepayment response: ${result.data}');
+      return Map<String, dynamic>.from(result.data as Map);
     } catch (e) {
-      print('🔥 STK Push Exception: $e');
+      print('🔥 makepayment Exception: $e');
       return {'success': false, 'error': e.toString()};
     }
   }
@@ -308,11 +315,40 @@ class _CartScreenState extends State<CartScreen> {
 
   Future<PaymentStatus> _callMakePayment() async {
     final cartProvider = context.read<CartProvider>();
+    final authProvider = context.read<AuthProvider>();
     final totalAmount = cartProvider.total.toInt();
 
     _isCancelled = false;
     _isProcessingPayment = true;
     _currentCheckoutRequestID = null;
+
+    final user = authProvider.user;
+    if (user == null) {
+      _isProcessingPayment = false;
+      return PaymentStatus.failed;
+    }
+
+    final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+    final userData = userDoc.data();
+    if (userData == null) {
+      _isProcessingPayment = false;
+      return PaymentStatus.failed;
+    }
+
+    final customerId = user.uid;
+    final customerPhone = userData['phone'] ?? '';
+    final customerEmail = userData['email'] ?? '';
+    final deliveryAddress = userData['location'] ?? '';
+    final checkoutId = 'CHK-${DateTime.now().millisecondsSinceEpoch}';
+
+    final cartItems = cartProvider.items.map((item) => <String, dynamic>{
+      'productId': item.productId,
+      'name': item.name,
+      'price': item.price,
+      'quantity': item.quantity,
+      'selectedSize': item.selectedSize,
+      'sellerId': item.sellerId,
+    }).toList();
 
     final phone = await _showPhoneNumberDialog();
     if (phone == null) {
@@ -336,7 +372,16 @@ class _CartScreenState extends State<CartScreen> {
     );
 
     try {
-      final result = await _callStkPush(phone, totalAmount);
+      final result = await _callStkPush(
+        phone,
+        totalAmount,
+        customerId,
+        customerPhone,
+        customerEmail,
+        deliveryAddress,
+        cartItems,
+        checkoutId,
+      );
 
       if (!mounted) {
         _isProcessingPayment = false;
@@ -430,10 +475,26 @@ class _CartScreenState extends State<CartScreen> {
         if (!mounted) return paymentStatus;
 
         if (paymentStatus == PaymentStatus.success) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Payment received! Processing order...'), backgroundColor: Colors.green),
+          Navigator.pop(context);
+          final result = await showDialog<bool>(
+            context: context,
+            barrierDismissible: false,
+            builder: (ctx) => AlertDialog(
+              icon: const Icon(Icons.check_circle, color: Colors.green, size: 64),
+              title: const Text('Payment Successful!'),
+              content: const Text('Your payment has been received. Your order is being processed.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('OK'),
+                ),
+              ],
+            ),
           );
-          return PaymentStatus.success;
+          if (result == true) {
+            return PaymentStatus.success;
+          }
+          return PaymentStatus.failed;
         } else if (_isCancelled) {
           ScaffoldMessenger.of(
             context,
@@ -534,21 +595,41 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Future<void> _checkout(BuildContext context, CartProvider cartProvider) async {
-    try {
-      final authProvider = context.read<AuthProvider>();
-      final user = authProvider.user;
+    final authProvider = context.read<AuthProvider>();
+    final user = authProvider.user;
 
-      if (user == null) {
-        authProvider.setSelectedRole(UserRole.buyer);
-        if (mounted) {
-          Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignupScreen()));
-        }
+    if (user == null) {
+      authProvider.setSelectedRole(UserRole.buyer);
+      if (mounted) {
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SignupScreen()));
+      }
+      return;
+    }
+
+    if (!mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OrderConfirmationScreen(
+          onConfirmOrder: (paymentMethod) => _processOrder(context, cartProvider, paymentMethod),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _processOrder(BuildContext context, CartProvider cartProvider, String paymentMethod) async {
+    try {
+      if (_isProcessingPayment) return;
+      _isProcessingPayment = true;
+
+      if (paymentMethod == 'cod') {
+        await _createCodOrder(context, cartProvider);
         return;
       }
 
-      if (_isProcessingPayment) return;
-
-      print('🚀 Checkout started');
+      final totalAmount = cartProvider.total.toInt();
+      print('💰 Total amount: $totalAmount');
 
       showDialog(
         context: context,
@@ -560,9 +641,6 @@ class _CartScreenState extends State<CartScreen> {
         ),
       );
 
-      final totalAmount = cartProvider.total.toInt();
-      print('💰 Total amount: $totalAmount');
-
       final paymentStatus = await _callMakePayment();
 
       print('📦 Payment Status: $paymentStatus');
@@ -571,23 +649,99 @@ class _CartScreenState extends State<CartScreen> {
 
       if (paymentStatus != PaymentStatus.success) {
         print('❌ Payment not successful');
+        _isProcessingPayment = false;
         return;
       }
 
       print('✅ Payment success, proceeding with order...');
-
-      // (rest of your code stays same)
+      await _createOrderFromCart(context, cartProvider);
     } catch (e, stackTrace) {
       print('🔥 CHECKOUT ERROR: $e');
       print('📍 STACKTRACE: $stackTrace');
 
       if (mounted) {
-        Navigator.pop(context); // close loading dialog
-
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Checkout Error: $e'), backgroundColor: Colors.red));
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Checkout Error: $e'), backgroundColor: Colors.red));
       }
+      _isProcessingPayment = false;
+    }
+  }
+
+  Future<void> _createCodOrder(BuildContext context, CartProvider cartProvider) async {
+    try {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          content: Row(
+            children: [const CircularProgressIndicator(), const SizedBox(width: 16), const Text('Creating order...')],
+          ),
+        ),
+      );
+
+      await _createOrderFromCart(context, cartProvider);
+    } catch (e) {
+      print('❌ COD Order Error: $e');
+      if (mounted) {
+        Navigator.pop(context);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Order Error: $e'), backgroundColor: Colors.red));
+      }
+      _isProcessingPayment = false;
+    }
+  }
+
+  Future<void> _createOrderFromCart(BuildContext context, CartProvider cartProvider) async {
+    try {
+      final authProvider = context.read<AuthProvider>();
+      final user = authProvider.user;
+      if (user == null) return;
+
+      final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      if (!userDoc.exists) return;
+
+      final userData = userDoc.data()!;
+      final cartItems = cartProvider.items;
+
+      for (final item in cartItems) {
+        if (item.sellerId == null) continue;
+
+        final order = OrderModel(
+          orderId: '',
+          buyerId: user.uid,
+          buyerName: userData['name'] ?? '',
+          buyerPhone: userData['phone'] ?? '',
+          buyerEmail: userData['email'] ?? '',
+          sellerId: item.sellerId!,
+          sellerName: '',
+          productId: item.productId,
+          productName: item.name,
+          productImage: item.imageUrl,
+          quantity: item.quantity,
+          size: item.selectedSize,
+          totalPrice: item.total,
+          status: OrderStatus.pending,
+          createdAt: DateTime.now(),
+        );
+
+        await _orderService.createOrder(order);
+      }
+
+      cartProvider.clearCart();
+
+      if (mounted) {
+        Navigator.pop(context);
+        Navigator.pop(context);
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const BuyerMainScreen(initialTabIndex: 0)),
+        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Order placed successfully!'), backgroundColor: Colors.green));
+      }
+    } catch (e) {
+      print('❌ Create Order Error: $e');
+      rethrow;
+    } finally {
+      _isProcessingPayment = false;
     }
   }
 }

@@ -32,7 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_formKey.currentState!.validate()) {
       final authProvider = context.read<AuthProvider>();
       final success = await authProvider.login(_emailController.text.trim(), _passwordController.text);
-      
+
       if (success && authProvider.isLoggedIn && mounted) {
         _navigateToDashboard(authProvider.currentRole);
       }
@@ -41,28 +41,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _navigateToDashboard(UserRole role) {
     if (role == UserRole.seller) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const SellerMainScreen()),
-      );
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const SellerMainScreen()));
     } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const BuyerMainScreen()),
-      );
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const BuyerMainScreen()));
     }
   }
 
   void _signInWithGoogle() async {
     final authProvider = context.read<AuthProvider>();
     final result = await authProvider.signInWithGoogle();
-    
+
     if (result.success) {
       if (result.needsRoleSelection && mounted) {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const CompleteProfileScreen()),
-        );
+        Navigator.push(context, MaterialPageRoute(builder: (_) => const CompleteProfileScreen()));
       } else if (mounted) {
         _navigateToDashboard(authProvider.currentRole);
       }
@@ -116,7 +107,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     keyboardType: TextInputType.emailAddress,
                     decoration: InputDecoration(
                       labelText: 'Email',
-                      prefixIcon: const Icon(Icons.email_outlined),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     validator: (value) {
@@ -135,7 +125,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     obscureText: _obscurePassword,
                     decoration: InputDecoration(
                       labelText: 'Password',
-                      prefixIcon: const Icon(Icons.lock_outlined),
                       suffixIcon: IconButton(
                         icon: Icon(_obscurePassword ? Icons.visibility_off : Icons.visibility),
                         onPressed: () {
