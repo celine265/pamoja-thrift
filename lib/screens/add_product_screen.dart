@@ -86,6 +86,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   int get _totalImageCount => _selectedImages.length + _existingImageUrls.length;
 
+  TextEditingController? get _buyingPriceController => null;
+
   Future<File> _copyToPermanentDirectory(File sourceFile) async {
     final directory = await getApplicationDocumentsDirectory();
     final permanentDir = Directory('${directory.path}/product_images');
