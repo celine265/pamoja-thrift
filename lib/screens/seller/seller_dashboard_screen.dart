@@ -4,7 +4,6 @@ import '../../providers/auth_provider.dart';
 import '../../providers/seller_dashboard_provider.dart';
 import '../../widgets/seller/summary_card.dart';
 import '../../widgets/seller/order_list_item.dart';
-import '../../widgets/seller/wallet_section.dart';
 import '../../widgets/seller/filter_chips.dart';
 import '../../theme/app_theme.dart';
 
@@ -55,7 +54,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   _buildHeader(provider, cardWidth),
                   _buildFilters(provider),
                   _buildOrdersList(provider),
-                  if (provider.topSellingProducts.isNotEmpty) _buildTopSellingSection(provider.topSellingProducts),
                   const SizedBox(height: 120),
                 ],
               ),
@@ -104,11 +102,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
               _buildSummaryCardsRow(provider, cardWidth),
-              const SizedBox(height: AppSpacing.lg),
-              WalletSection(
-                availableBalance: provider.availableBalance,
-                pendingBalance: provider.pendingBalance,
-              ),
             ],
           ),
         ),
@@ -117,37 +110,30 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   }
 
   Widget _buildSummaryCardsRow(SellerDashboardProvider provider, double cardWidth) {
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        SizedBox(
-          width: cardWidth,
+        Expanded(
           child: SummaryCard(
-            icon: Icons.shopping_cart,
             label: 'Total Sales',
             value: 'KSh ${provider.totalSales.toStringAsFixed(0)}',
-            trend: provider.salesTrend,
-            iconColor: AppColors.primary,
+            valueColor: AppColors.primary,
           ),
         ),
-        SizedBox(
-          width: cardWidth,
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
           child: SummaryCard(
-            icon: Icons.trending_up,
             label: 'Net Profit',
             value: 'KSh ${provider.netProfit.toStringAsFixed(0)}',
-            iconColor: AppColors.success,
-            trendColor: AppColors.success,
+            valueColor: AppColors.success,
           ),
         ),
-        SizedBox(
-          width: cardWidth,
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
           child: SummaryCard(
-            icon: Icons.account_balance_wallet,
             label: 'Wallet',
             value: 'KSh ${provider.availableBalance.toStringAsFixed(0)}',
-            iconColor: AppColors.accent,
+            valueColor: AppColors.accent,
           ),
         ),
       ],
@@ -222,80 +208,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             style: AppTextStyles.caption,
             textAlign: TextAlign.center,
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTopSellingSection(Map<String, int> topProducts) {
-    return Container(
-      margin: const EdgeInsets.all(AppSpacing.md),
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: const [
-          BoxShadow(
-            color: AppColors.cardShadow,
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.star, size: 20, color: AppColors.warning),
-              SizedBox(width: AppSpacing.sm),
-              Text(
-                'Top Selling Products',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md),
-          ...topProducts.entries.take(5).map((entry) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      entry.key,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.textPrimary,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.success.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      '${entry.value} sold',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.success,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
         ],
       ),
     );

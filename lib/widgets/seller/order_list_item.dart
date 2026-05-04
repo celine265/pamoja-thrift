@@ -24,33 +24,14 @@ class OrderListItem extends StatelessWidget {
             _buildProductImage(),
             const SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    order.productName,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _formatDate(order.createdAt),
-                    style: AppTextStyles.caption,
-                  ),
-                  if (order.quantity > 1) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      'Qty: ${order.quantity}',
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ],
+              child: Text(
+                order.productName,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -66,7 +47,14 @@ class OrderListItem extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                _buildStatusBadge(),
+                Text(
+                  _formatDate(order.createdAt),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ],
             ),
           ],
@@ -104,46 +92,6 @@ class OrderListItem extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusBadge() {
-    Color backgroundColor;
-    Color textColor;
-
-    switch (order.status) {
-      case OrderStatus.confirmed:
-      case OrderStatus.delivered:
-        backgroundColor = AppColors.success.withValues(alpha: 0.1);
-        textColor = AppColors.success;
-        break;
-      case OrderStatus.pending:
-        backgroundColor = AppColors.warning.withValues(alpha: 0.1);
-        textColor = AppColors.warning;
-        break;
-      case OrderStatus.cancelled:
-        backgroundColor = AppColors.error.withValues(alpha: 0.1);
-        textColor = AppColors.error;
-        break;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 8,
-        vertical: 3,
-      ),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        order.statusDisplay,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          color: textColor,
-        ),
-      ),
-    );
-  }
-
   String _formatKES(double amount) {
     return 'KSh ${amount.toStringAsFixed(0)}';
   }
@@ -157,9 +105,9 @@ class OrderListItem extends StatelessWidget {
     } else if (diff.inDays == 1) {
       return 'Yesterday';
     } else if (diff.inDays < 7) {
-      return '${diff.inDays} days ago';
+      return '${diff.inDays}d ago';
     } else {
-      return '${date.day}/${date.month}/${date.year}';
+      return '${date.day}/${date.month}';
     }
   }
 }

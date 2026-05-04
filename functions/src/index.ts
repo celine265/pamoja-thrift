@@ -168,6 +168,7 @@ export const mpesaCallback = onRequest(async (req, res) => {
         amount,
         phoneNumber,
         status: "SUCCESS",
+        checkoutRequestID: checkoutRequestIdFromBody,
         raw: callbackData,
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
       };
@@ -181,13 +182,8 @@ export const mpesaCallback = onRequest(async (req, res) => {
       let statusDocSnapshot = null;
       let lookupMethod = "";
 
-      if (accountReference && accountReference !== "Velmique") {
-        const directDoc = await db.collection("payment_status").doc(accountReference).get();
-        if (directDoc.exists) {
-          statusDocSnapshot = directDoc;
-          lookupMethod = "accountReference";
-        }
-      }
+      // Skip AccountReference lookup since it's now just branding
+      logger.info("Skipping AccountReference lookup (used for branding only)");
 
       if (!statusDocSnapshot && checkoutRequestIdFromBody) {
         statusDocSnapshot = await findPaymentStatusByCheckoutRequestId(checkoutRequestIdFromBody);
@@ -251,6 +247,13 @@ export const mpesaCallback = onRequest(async (req, res) => {
         for (const [sellerId, sellerItems] of Object.entries(sellerGroups)) {
           const sellerTotal = sellerItems.reduce((sum: number, item: any) => sum + (item.price * item.quantity), 0);
           const orderId = `${fullOrderId}-${sellerId.substring(0, 8)}`;
+
+          const existingOrder = await db.collection("orders").doc(orderId).get();
+          if (existingOrder.exists) {
+            logger.info("Order already exists, skipping", { orderId });
+            continue;
+          }
+
           logger.info("Creating order for seller", { sellerId, orderId, total: sellerTotal });
 
           await db.collection("orders").doc(orderId).set({
@@ -361,8 +364,11 @@ export const makepayment = onCall(async (request) => {
         PartyB: shortcode,
         PhoneNumber: phone,
         CallBackURL: callbackUrl,
-        AccountReference: checkoutId || "MITUYO",
-        TransactionDesc: "Payment",
+
+        // 👇 CHANGE HERE
+        AccountReference: "MITUYO",   // 👈 what user sees in SMS
+        TransactionDesc: `Order ${checkoutId}`, // 👈 optional but useful
+
       };
 
       const response = await fetch("https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest", {
