@@ -8,7 +8,6 @@ import '../../services/product_service.dart';
 import '../../services/seller_service.dart';
 import '../../services/storage_service.dart';
 import '../../screens/add_product_screen.dart';
-import '../../utils/constants.dart';
 import '../../theme/app_theme.dart';
 
 class SellerHomeTab extends StatefulWidget {
@@ -219,56 +218,8 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                       return _buildProductCard(product);
                     },
                   ),
-                ),
-              
-              const SizedBox(height: 32),
-              
-              Text(
-                'Recent Messages',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.grey[100],
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  children: [
-                    Icon(Icons.chat_bubble_outline, size: 40, color: Colors.grey[400]),
-                    const SizedBox(height: 8),
-                    Text(
-                      'No messages yet',
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Start listing items to receive inquiries',
-                      style: TextStyle(color: Colors.grey[500], fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              
-              const SizedBox(height: 12),
-              
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: () {
-                    if (widget.onViewMessages != null) {
-                      widget.onViewMessages!();
-                    }
-                  },
-                  child: const Text('View All Messages'),
-                ),
-              ),
-              
+),
+               
               const SizedBox(height: 32),
             ],
           ),

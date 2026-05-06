@@ -24,14 +24,33 @@ class OrderListItem extends StatelessWidget {
             _buildProductImage(),
             const SizedBox(width: AppSpacing.md),
             Expanded(
-              child: Text(
-                order.productName,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    order.productName,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Text(
+                        'x${order.quantity}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      _buildStatusBadge(),
+                    ],
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
@@ -90,6 +109,42 @@ class OrderListItem extends StatelessWidget {
         size: 24,
       ),
     );
+  }
+
+  Widget _buildStatusBadge() {
+    final statusInfo = _getStatusInfo(order.status);
+    
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 2,
+      ),
+      decoration: BoxDecoration(
+        color: statusInfo.color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Text(
+        statusInfo.label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: statusInfo.color,
+        ),
+      ),
+    );
+  }
+
+  ({String label, Color color}) _getStatusInfo(OrderStatus status) {
+    switch (status) {
+      case OrderStatus.pending:
+        return (label: 'Pending', color: AppColors.warning);
+      case OrderStatus.confirmed:
+        return (label: 'Paid', color: AppColors.accent);
+      case OrderStatus.delivered:
+        return (label: 'Delivered', color: AppColors.success);
+      case OrderStatus.cancelled:
+        return (label: 'Cancelled', color: AppColors.error);
+    }
   }
 
   String _formatKES(double amount) {

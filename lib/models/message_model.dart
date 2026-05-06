@@ -6,7 +6,7 @@ class MessageModel {
   final String senderId;
   final String senderName;
   final String text;
-  final DateTime timestamp;
+  final DateTime? timestamp;
   final bool read;
 
   MessageModel({
@@ -26,7 +26,7 @@ class MessageModel {
       senderId: data['senderId'] ?? '',
       senderName: data['senderName'] ?? '',
       text: data['text'] ?? '',
-      timestamp: (data['timestamp'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      timestamp: (data['timestamp'] as Timestamp?)?.toDate(),
       read: data['read'] ?? false,
     );
   }
@@ -37,7 +37,6 @@ class MessageModel {
       'senderId': senderId,
       'senderName': senderName,
       'text': text,
-      'timestamp': Timestamp.fromDate(timestamp),
       'read': read,
     };
   }

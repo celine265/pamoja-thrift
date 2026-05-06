@@ -6,11 +6,15 @@ import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
+import 'providers/seller_dashboard_provider.dart';
 import 'providers/theme_provider.dart';
+import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 import 'screens/welcome_screen.dart';
 import 'screens/buyer/buyer_main_screen.dart';
 import 'screens/seller/seller_main_screen.dart';
+import 'screens/buyer/orders_screen.dart';
+import 'screens/buyer/chat_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,33 +23,82 @@ void main() async {
   await FirebaseAppCheck.instance.activate(androidProvider: AndroidProvider.debug);
   await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(false);
 
+  await NotificationService.initialize();
+  await NotificationService.requestPermissions();
+
   runApp(const PamojaThriftApp());
 }
 
 class PamojaThriftApp extends StatelessWidget {
   const PamojaThriftApp({super.key});
 
+  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) {
+    NotificationService.setNotificationPayloadCallback(_handleNotificationPayload);
+
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+
+        // 🔥 THIS IS WHAT YOU WERE MISSING
+        ChangeNotifierProvider(create: (_) => SellerDashboardProvider()),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, _) {
           return MaterialApp(
+            navigatorKey: navigatorKey,
             title: 'Pamoja Thrift',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: themeProvider.themeMode,
             home: const AuthGate(),
+            routes: {
+              '/order-details': (context) => const OrdersScreen(),
+              '/chat': (context) {
+                final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>?;
+                return ChatScreen(
+                  conversationId: args?['conversationId'] ?? '',
+                  otherUserId: args?['otherUserId'] ?? '',
+                  otherUserName: args?['otherUserName'] ?? '',
+                );
+              },
+              '/payment-summary': (context) => const OrdersScreen(),
+            },
           );
         },
       ),
     );
+  }
+
+  void _handleNotificationPayload(String payload) {
+    final parts = payload.split(':');
+    if (parts.isEmpty) return;
+
+    final type = parts[0];
+    final id = parts.length > 1 ? parts[1] : null;
+
+    switch (type) {
+      case NotificationPayloads.order:
+        if (id != null) {
+          navigatorKey.currentState?.pushNamed('/order-details', arguments: {'orderId': id});
+        }
+        break;
+      case NotificationPayloads.message:
+        if (id != null) {
+          navigatorKey.currentState?.pushNamed('/chat', arguments: {'conversationId': id});
+        }
+        break;
+      case NotificationPayloads.payment:
+        if (id != null) {
+          navigatorKey.currentState?.pushNamed('/payment-summary', arguments: {'orderId': id});
+        }
+        break;
+    }
   }
 }
 

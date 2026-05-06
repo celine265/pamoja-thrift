@@ -4,11 +4,13 @@ import '../../theme/app_theme.dart';
 class WalletSection extends StatelessWidget {
   final double availableBalance;
   final double pendingBalance;
+  final VoidCallback? onWithdrawTap;
 
   const WalletSection({
     super.key,
     required this.availableBalance,
     required this.pendingBalance,
+    this.onWithdrawTap,
   });
 
   @override
@@ -58,28 +60,51 @@ class WalletSection extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              Expanded(child: _buildBalanceCard(
-                label: 'Available',
-                amount: availableBalance,
-                color: AppColors.success,
-              )),
+              Expanded(
+                child: _buildBalanceCard(
+                  label: 'Available',
+                  amount: availableBalance,
+                  color: AppColors.success,
+                ),
+              ),
               const SizedBox(width: AppSpacing.md),
-              Expanded(child: _buildBalanceCard(
-                label: 'Pending',
-                amount: pendingBalance,
-                color: AppColors.warning,
-              )),
+              Expanded(
+                child: _buildBalanceCard(
+                  label: 'Pending',
+                  amount: pendingBalance,
+                  color: AppColors.warning,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              Expanded(child: _buildTotalCard(
-                label: 'Total Earnings',
-                amount: availableBalance + pendingBalance,
-                color: AppColors.primary,
-              )),
+              Expanded(
+                child: _buildTotalCard(
+                  label: 'Total Earnings',
+                  amount: availableBalance + pendingBalance,
+                  color: AppColors.primary,
+                ),
+              ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: availableBalance > 0 ? onWithdrawTap : null,
+              icon: const Icon(Icons.account_balance_wallet, size: 20),
+              label: const Text('Withdraw Money'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.surface,
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(

@@ -1,9 +1,11 @@
 import { onCall, onRequest } from "firebase-functions/v2/https";
+import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 
 admin.initializeApp();
 const db = admin.firestore();
+const messaging = admin.messaging();
 
 type SafaricomTokenResponse = {
   access_token?: string;
@@ -420,3 +422,58 @@ export const makepayment = onCall(async (request) => {
     throw new Error(error.message || "Failed to process payment");
   }
 });
+
+export const orders_onCreate = onDocumentCreated(
+  "orders/{orderId}",
+  async (event) => {
+    const snapshot = event.data;
+    if (!snapshot) {
+      logger.warn("No data found in order document");
+      return;
+    }
+
+    const orderData = snapshot.data();
+    const sellerId = orderData?.sellerId;
+    const totalAmount = orderData?.totalAmount;
+
+    if (!sellerId) {
+      logger.warn("Order missing sellerId, skipping notification");
+      return;
+    }
+
+    logger.info("Processing new order notification", { sellerId, totalAmount });
+
+    const topic = `seller_${sellerId}`;
+    const title = "New Order Received 🛒";
+    const body = totalAmount
+      ? `You have a new order worth KES ${totalAmount}`
+      : "You have a new order";
+
+    const message = {
+      notification: {
+        title: title,
+        body: body,
+      },
+      topic: topic,
+      android: {
+        priority: "high" as const,
+        notification: {
+          channel_id: "orders_channel",
+          priority: "high" as const,
+        },
+      },
+    };
+
+    try {
+      const response = await messaging.send(message);
+      logger.info("Notification sent successfully", {
+        messageId: response,
+        topic: topic,
+        sellerId: sellerId,
+      });
+    } catch (error) {
+      logger.error("Error sending notification", { error, sellerId });
+      throw error;
+    }
+  },
+);

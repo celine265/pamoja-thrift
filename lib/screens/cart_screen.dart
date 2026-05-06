@@ -10,6 +10,7 @@ import '../models/order_model.dart';
 import '../services/order_service.dart';
 import '../providers/auth_provider.dart';
 import '../services/product_service.dart';
+import '../services/notification_service.dart';
 import '../widgets/cart_item_card.dart';
 import '../widgets/cart_summary.dart';
 import '../widgets/empty_cart.dart';
@@ -113,7 +114,27 @@ class _CartScreenState extends State<CartScreen> {
     final items = cartProvider.items;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Shopping Cart'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text('Shopping Cart'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () async {
+              await NotificationService.showNotification(
+                id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+                title: 'Test Notification',
+                body: 'This is a test notification from the buyer!',
+              );
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Test notification sent!')),
+                );
+              }
+            },
+          ),
+        ],
+      ),
       body: items.isEmpty
           ? EmptyCart(onContinueShopping: () => Navigator.pop(context))
           : Column(
@@ -416,6 +437,14 @@ class _CartScreenState extends State<CartScreen> {
       if (paymentStatus == PaymentStatus.success) {
         if (!mounted) return;
         _closeAllDialogs();
+        
+        await NotificationService.showPaymentNotification(
+          id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+          title: 'Payment Successful!',
+          body: 'KES ${cartProvider.total.toInt()} has been paid successfully.',
+          orderId: _currentCheckoutId,
+        );
+        
         await showDialog(
           context: context,
           builder: (dialogContext) => AlertDialog(
@@ -554,7 +583,14 @@ class _CartScreenState extends State<CartScreen> {
         createdAt: DateTime.now(),
       );
 
-      await _orderService.createOrder(order);
+      final orderDocId = await _orderService.createOrder(order);
+      
+      await NotificationService.showOrderNotification(
+        id: DateTime.now().millisecondsSinceEpoch ~/ 1000 + item.productId.hashCode,
+        title: 'New Order!',
+        body: 'You have a new order for ${item.name}',
+        orderId: orderDocId,
+      );
     }
 
     if (!mounted) return;

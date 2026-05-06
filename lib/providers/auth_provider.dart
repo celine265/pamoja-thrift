@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
+import '../services/fcm_service.dart';
 
 class SignupResult {
   final bool authSuccess;
@@ -78,6 +79,12 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> subscribeSellerToNotifications(String sellerId) async {
+    if (_currentRole == UserRole.seller) {
+      await FCMService.subscribeSellerTopic(sellerId);
+    }
+  }
+
   Future<bool> userExistsInFirestore(String uid) async {
     try {
       final userDoc = await _firestore.collection('users').doc(uid).get();
@@ -109,13 +116,6 @@ class AuthProvider extends ChangeNotifier {
     } else {
       await userDoc.update(userData);
     }
-  }
-
-  Future<void> _updateUserRoleInFirestore(UserRole role) async {
-    if (_user == null) return;
-    await _firestore.collection('users').doc(_user!.uid).update({
-      'role': role == UserRole.seller ? 'seller' : 'buyer',
-    });
   }
 
   Future<void> signup(String email, String password) async {
@@ -220,6 +220,9 @@ Future<bool> login(String email, String password) async {
       
       if (credential.user != null) {
         await fetchUserRole(credential.user!.uid);
+        if (_currentRole == UserRole.seller) {
+          await FCMService.subscribeSellerTopic(credential.user!.uid);
+        }
       }
     } on FirebaseAuthException catch (e) {
       debugPrint('FirebaseAuthException: ${e.code} - ${e.message}');
@@ -230,7 +233,7 @@ Future<bool> login(String email, String password) async {
       _setError('An unexpected error occurred');
     }
     _setLoading(false);
-return loginSuccess;
+  return loginSuccess;
   }
 
 Future<GoogleSignInResult> signInWithGoogle() async {
@@ -259,6 +262,9 @@ Future<GoogleSignInResult> signInWithGoogle() async {
         final exists = await userExistsInFirestore(result.user!.uid);
         if (exists) {
           await fetchUserRole(result.user!.uid);
+          if (_currentRole == UserRole.seller) {
+            await FCMService.subscribeSellerTopic(result.user!.uid);
+          }
           return GoogleSignInResult(success: true);
         } else {
           _setLoading(false);

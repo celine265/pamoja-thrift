@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
 import '../theme/app_theme.dart';
-import 'login_screen.dart';
 import 'buyer/buyer_main_screen.dart';
 import 'seller/seller_main_screen.dart';
 

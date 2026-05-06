@@ -36,8 +36,16 @@ class MessagesTab extends StatelessWidget {
       body: StreamBuilder(
         stream: chatService.getConversationsStream(currentUser.uid),
         builder: (context, snapshot) {
+          debugPrint('Buyer snapshot state: ${snapshot.connectionState}');
+          debugPrint('Buyer has data: ${snapshot.hasData}, data: ${snapshot.data}');
+          debugPrint('Buyer has error: ${snapshot.hasError}, error: ${snapshot.error}');
+          
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
+          }
+
+          if (snapshot.hasError) {
+            return Center(child: Text('Error: ${snapshot.error}'));
           }
 
           if (!snapshot.hasData || snapshot.data!.isEmpty) {

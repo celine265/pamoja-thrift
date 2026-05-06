@@ -1,5 +1,3 @@
-import 'dart:developer';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -7,7 +5,6 @@ import '../../providers/auth_provider.dart';
 import '../../models/product_model.dart';
 import '../../services/product_service.dart';
 import '../../services/storage_service.dart';
-import '../../utils/constants.dart';
 import '../../screens/add_product_screen.dart';
 
 class SellerProductsTab extends StatefulWidget {

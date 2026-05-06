@@ -1,13 +1,16 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../../models/order_model.dart';
 import '../../services/order_service.dart';
 
-enum TimeFilter { today, thisWeek, thisMonth }
+enum TimeFilter { today, thisWeek, thisMonth, custom }
 
 enum StatusFilter { all, completed, pending, cancelled }
 
 class SellerDashboardProvider extends ChangeNotifier {
   final OrderService _orderService = OrderService();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   List<OrderModel> _orders = [];
   bool _isLoading = true;
@@ -15,9 +18,13 @@ class SellerDashboardProvider extends ChangeNotifier {
 
   TimeFilter _timeFilter = TimeFilter.thisWeek;
   StatusFilter _statusFilter = StatusFilter.all;
+  StreamSubscription<List<OrderModel>>? _ordersSub;
 
   DateTime? _customStartDate;
   DateTime? _customEndDate;
+
+  double _platformFeePercent = 10.0;
+  bool _feeLoaded = false;
 
   // ================= GETTERS =================
 
@@ -31,6 +38,8 @@ class SellerDashboardProvider extends ChangeNotifier {
   DateTime? get customStartDate => _customStartDate;
   DateTime? get customEndDate => _customEndDate;
 
+  double get platformFeePercent => _platformFeePercent;
+
   bool get isCustomDateRange => _customStartDate != null && _customEndDate != null;
 
   // ================= FILTERED DATA =================
@@ -39,41 +48,77 @@ class SellerDashboardProvider extends ChangeNotifier {
 
   int get totalOrders => filteredOrders.length;
 
-  // ================= SALES =================
+  // ================= SALES BREAKDOWN BY PERIOD =================
+
+  double get todaySales => _getSalesForPeriod(TimeFilter.today);
+  double get weekSales => _getSalesForPeriod(TimeFilter.thisWeek);
+  double get monthSales => _getSalesForPeriod(TimeFilter.thisMonth);
+
+  double _getSalesForPeriod(TimeFilter filter) {
+    final now = DateTime.now();
+    final startOfPeriod = _getStartOfPeriod(now, filter);
+
+    final periodOrders = _orders.where(
+      (o) =>
+          o.createdAt.isAfter(startOfPeriod) &&
+          (o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered),
+    );
+
+    return periodOrders.fold(0.0, (total, o) => total + o.totalPrice);
+  }
+
+  // ================= SALES (Current Filter) =================
 
   double get totalSales {
     final completed = filteredOrders.where(
       (o) => o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered,
     );
 
-    return completed.fold(0.0, (sum, o) => sum + o.totalPrice);
+    return completed.fold(0.0, (total, o) => total + o.totalPrice);
   }
 
-  double get netProfit {
+  double get platformFees {
     final completed = filteredOrders.where(
       (o) => o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered,
     );
 
-    return completed.fold(0.0, (sum, o) => sum + (o.totalPrice * 0.9));
+    return completed.fold(0.0, (total, o) => total + (o.totalPrice * (_platformFeePercent / 100)));
+  }
+
+  double get netProfit {
+    return totalSales - platformFees;
   }
 
   // ================= WALLET =================
 
   // Only DELIVERED orders can be withdrawn
   double get availableBalance {
-    final delivered = filteredOrders.where((o) => o.status == OrderStatus.delivered);
+    final delivered = _orders.where((o) => o.status == OrderStatus.delivered);
 
-    return delivered.fold(0.0, (sum, o) => sum + (o.totalPrice * 0.9));
+    return delivered.fold(0.0, (total, o) => total + (o.totalPrice * (1 - _platformFeePercent / 100)));
   }
 
-  // Pending orders not yet cleared
+  // Pending orders not yet cleared (includes confirmed/pending)
   double get pendingBalance {
-    final pending = filteredOrders.where((o) => o.status == OrderStatus.pending);
+    final pending = _orders.where((o) => o.status == OrderStatus.pending || o.status == OrderStatus.confirmed);
 
-    return pending.fold(0.0, (sum, o) => sum + o.totalPrice);
+    return pending.fold(0.0, (total, o) => total + o.totalPrice);
+  }
+
+  // All-time earnings
+  double get totalEarnings {
+    final completed = _orders.where((o) => o.status == OrderStatus.delivered);
+
+    return completed.fold(0.0, (total, o) => total + (o.totalPrice * (1 - _platformFeePercent / 100)));
   }
 
   // ================= TOP PRODUCTS =================
+
+  @override
+  void dispose() {
+    _ordersSub?.cancel();
+    super.dispose();
+  }
 
   Map<String, int> get topSellingProducts {
     final completed = filteredOrders.where(
@@ -101,13 +146,12 @@ class SellerDashboardProvider extends ChangeNotifier {
     switch (_timeFilter) {
       case TimeFilter.today:
         periodLength = const Duration(days: 1);
-        break;
       case TimeFilter.thisWeek:
         periodLength = const Duration(days: 7);
-        break;
       case TimeFilter.thisMonth:
         periodLength = const Duration(days: 30);
-        break;
+      case TimeFilter.custom:
+        periodLength = const Duration(days: 1);
     }
 
     final startOfPrevious = startOfCurrent.subtract(periodLength);
@@ -119,7 +163,7 @@ class SellerDashboardProvider extends ChangeNotifier {
           (o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered),
     );
 
-    return previousOrders.fold(0.0, (sum, o) => sum + o.totalPrice);
+    return previousOrders.fold(0.0, (total, o) => total + o.totalPrice);
   }
 
   String? get salesTrend {
@@ -130,7 +174,18 @@ class SellerDashboardProvider extends ChangeNotifier {
     return '${change >= 0 ? '+' : ''}${change.toStringAsFixed(0)}%';
   }
 
-  String? get customDateRangeLabel => null;
+  String? get customDateRangeLabel {
+    if (!isCustomDateRange) return null;
+
+    final start = _customStartDate!;
+    final end = _customEndDate!;
+
+    if (start == end) {
+      return '${start.day}/${start.month}/${start.year}';
+    }
+
+    return '${start.day}/${start.month} - ${end.day}/${end.month}/${end.year}';
+  }
 
   // ================= LOAD DATA =================
 
@@ -141,6 +196,7 @@ class SellerDashboardProvider extends ChangeNotifier {
 
     try {
       _orders = await _orderService.getSellerOrders(sellerId);
+      await _loadPlatformFee(sellerId);
     } catch (e) {
       _error = e.toString();
     }
@@ -149,12 +205,53 @@ class SellerDashboardProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void startListening(String sellerId) {
+    _isLoading = true;
+    notifyListeners();
+
+    _ordersSub?.cancel();
+
+    _ordersSub = _orderService
+        .streamSellerOrders(sellerId)
+        .listen(
+          (orders) {
+            _orders = orders;
+            _isLoading = false;
+            notifyListeners();
+          },
+          onError: (e) {
+            _error = e.toString();
+            _isLoading = false;
+            notifyListeners();
+          },
+        );
+  }
+
+  Future<void> _loadPlatformFee(String sellerId) async {
+    if (_feeLoaded) return;
+
+    try {
+      final doc = await _firestore.collection('sellers').doc(sellerId).get();
+      if (doc.exists && doc.data() != null) {
+        final fee = doc.data()!['platformFeePercent'];
+        if (fee != null) {
+          _platformFeePercent = (fee as num).toDouble();
+        }
+      }
+      _feeLoaded = true;
+    } catch (e) {
+      debugPrint('Failed to load platform fee: $e');
+    }
+  }
+
   // ================= FILTER CONTROLS =================
 
   void setTimeFilter(TimeFilter filter) {
+    if (filter != TimeFilter.custom) {
+      _customStartDate = null;
+      _customEndDate = null;
+    }
     _timeFilter = filter;
-    _customStartDate = null;
-    _customEndDate = null;
     notifyListeners();
   }
 
@@ -166,12 +263,14 @@ class SellerDashboardProvider extends ChangeNotifier {
   void setCustomDateRange(DateTime start, DateTime end) {
     _customStartDate = start;
     _customEndDate = end;
+    _timeFilter = TimeFilter.custom;
     notifyListeners();
   }
 
   void clearCustomDateRange() {
     _customStartDate = null;
     _customEndDate = null;
+    _timeFilter = TimeFilter.thisWeek;
     notifyListeners();
   }
 
@@ -201,15 +300,12 @@ class SellerDashboardProvider extends ChangeNotifier {
           filtered = filtered
               .where((o) => o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered)
               .toList();
-          break;
 
         case StatusFilter.pending:
           filtered = filtered.where((o) => o.status == OrderStatus.pending).toList();
-          break;
 
         case StatusFilter.cancelled:
           filtered = filtered.where((o) => o.status == OrderStatus.cancelled).toList();
-          break;
 
         case StatusFilter.all:
           break;
@@ -229,6 +325,9 @@ class SellerDashboardProvider extends ChangeNotifier {
 
       case TimeFilter.thisMonth:
         return DateTime(now.year, now.month, 1);
+
+      case TimeFilter.custom:
+        return _customStartDate ?? DateTime(now.year, now.month, now.day);
     }
   }
 }

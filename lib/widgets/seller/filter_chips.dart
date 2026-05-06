@@ -5,19 +5,25 @@ import '../../theme/app_theme.dart';
 class FilterChips extends StatelessWidget {
   final TimeFilter selectedTimeFilter;
   final StatusFilter selectedStatusFilter;
+  final String? customDateRangeLabel;
   final ValueChanged<TimeFilter> onTimeFilterChanged;
   final ValueChanged<StatusFilter> onStatusFilterChanged;
+  final VoidCallback? onCustomDateTap;
 
   const FilterChips({
     super.key,
     required this.selectedTimeFilter,
     required this.selectedStatusFilter,
+    this.customDateRangeLabel,
     required this.onTimeFilterChanged,
     required this.onStatusFilterChanged,
+    this.onCustomDateTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final timeFilters = [TimeFilter.today, TimeFilter.thisWeek, TimeFilter.thisMonth];
+    
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -26,30 +32,66 @@ class FilterChips extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Row(
             mainAxisSize: MainAxisSize.min,
-            children: TimeFilter.values.map((filter) {
-              final isSelected = filter == selectedTimeFilter;
-              return Padding(
+            children: [
+              ...timeFilters.map((filter) {
+                final isSelected = filter == selectedTimeFilter;
+                return Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
+                  child: ChoiceChip(
+                    label: Text(_getTimeFilterLabel(filter)),
+                    selected: isSelected,
+                    onSelected: (_) => onTimeFilterChanged(filter),
+                    backgroundColor: AppColors.surface,
+                    selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                    labelStyle: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                    ),
+                    side: BorderSide(
+                      color: isSelected ? AppColors.primary : AppColors.divider,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                  ),
+                );
+              }),
+              Padding(
                 padding: const EdgeInsets.only(right: AppSpacing.sm),
                 child: ChoiceChip(
-                  label: Text(_getTimeFilterLabel(filter)),
-                  selected: isSelected,
-                  onSelected: (_) => onTimeFilterChanged(filter),
+                  avatar: Icon(
+                    Icons.calendar_today,
+                    size: 16,
+                    color: selectedTimeFilter == TimeFilter.custom
+                        ? AppColors.primary
+                        : AppColors.textSecondary,
+                  ),
+                  label: Text(
+                    customDateRangeLabel ?? 'Custom',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: selectedTimeFilter == TimeFilter.custom
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
+                  selected: selectedTimeFilter == TimeFilter.custom,
+                  onSelected: (_) => onCustomDateTap?.call(),
                   backgroundColor: AppColors.surface,
                   selectedColor: AppColors.primary.withValues(alpha: 0.15),
-                  labelStyle: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: isSelected ? AppColors.primary : AppColors.textSecondary,
-                  ),
                   side: BorderSide(
-                    color: isSelected ? AppColors.primary : AppColors.divider,
+                    color: selectedTimeFilter == TimeFilter.custom
+                        ? AppColors.primary
+                        : AppColors.divider,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),
-              );
-            }).toList(),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -99,6 +141,8 @@ class FilterChips extends StatelessWidget {
         return 'This Week';
       case TimeFilter.thisMonth:
         return 'This Month';
+      case TimeFilter.custom:
+        return 'Custom';
     }
   }
 

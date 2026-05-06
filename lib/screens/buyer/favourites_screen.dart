@@ -54,8 +54,6 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const exchangeRate = AppConstants.exchangeRate;
-
     return Scaffold(
       appBar: AppBar(title: const Text('My Favourites')),
       body: _isLoading

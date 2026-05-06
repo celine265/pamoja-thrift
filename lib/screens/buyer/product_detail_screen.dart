@@ -54,34 +54,49 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   void _contactSeller() async {
     final authProvider = context.read<AuthProvider>();
     final currentUser = authProvider.user;
-    if (currentUser == null) return;
+    
+    if (currentUser == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please sign in to contact the seller')),
+        );
+      }
+      return;
+    }
 
-    final sellerService = SellerService();
-    final seller = await sellerService.getSellerProfile(widget.product.sellerId);
-    final sellerName = seller?.name ?? seller?.shopName ?? 'Seller';
+    try {
+      final sellerService = SellerService();
+      final seller = await sellerService.getSellerProfile(widget.product.sellerId);
+      final sellerName = seller?.name ?? seller?.shopName ?? 'Seller';
 
-    final chatService = ChatService();
-    final conversation = await chatService.getOrCreateConversation(
-      buyerId: currentUser.uid,
-      buyerName: currentUser.displayName ?? currentUser.email ?? 'Buyer',
-      sellerId: widget.product.sellerId,
-      sellerName: sellerName,
-      productId: widget.product.id,
-      productName: widget.product.name,
-    );
-
-    if (conversation != null && mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => BuyerMainScreen(
-            initialTabIndex: 2,
-            conversationId: conversation.conversationId,
-            otherUserId: widget.product.sellerId,
-            otherUserName: sellerName,
-          ),
-        ),
-        (route) => false,
+      final chatService = ChatService();
+      final conversation = await chatService.getOrCreateConversation(
+        buyerId: currentUser.uid,
+        buyerName: currentUser.displayName ?? currentUser.email ?? 'Buyer',
+        sellerId: widget.product.sellerId,
+        sellerName: sellerName,
+        productId: widget.product.id,
+        productName: widget.product.name,
       );
+
+      if (conversation != null && mounted) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => BuyerMainScreen(
+              initialTabIndex: 2,
+              conversationId: conversation.conversationId,
+              otherUserId: widget.product.sellerId,
+              otherUserName: sellerName,
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
     }
   }
 

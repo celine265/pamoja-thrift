@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
+import '../services/fcm_service.dart';
 import '../theme/app_theme.dart';
 import 'buyer/buyer_main_screen.dart';
 import 'seller/seller_main_screen.dart';
@@ -127,6 +128,10 @@ class CompleteProfileScreen extends StatelessWidget {
 
     await authProvider.saveUserToFirestore(authProvider.user!, authProvider.selectedRole);
     await authProvider.fetchUserRole(authProvider.user!.uid);
+
+    if (authProvider.selectedRole == UserRole.seller) {
+      await FCMService.subscribeSellerTopic(authProvider.user!.uid);
+    }
 
     if (context.mounted) {
       final role = authProvider.selectedRole;

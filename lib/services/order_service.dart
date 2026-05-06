@@ -32,4 +32,12 @@ class OrderService {
     }
     return null;
   }
+
+  Stream<List<OrderModel>> streamSellerOrders(String sellerId) {
+    return _orders.where('sellerId', isEqualTo: sellerId).orderBy('createdAt', descending: true).snapshots().map((
+      snapshot,
+    ) {
+      return snapshot.docs.map((doc) => OrderModel.fromFirestore(doc.data(), doc.id)).toList();
+    });
+  }
 }
