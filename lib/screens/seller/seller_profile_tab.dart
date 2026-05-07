@@ -225,7 +225,7 @@ class _SellerProfileTabState extends State<SellerProfileTab> {
                                   ? Text(
                                       (_profile?.shopName.isNotEmpty == true ? _profile!.shopName[0] : user.email![0])
                                           .toUpperCase(),
-                                      style: const TextStyle(fontSize: 36, color: Colors.white),
+                                      style: const TextStyle(fontSize: 42, color: Colors.white),
                                     )
                                   : null,
                             ),
@@ -249,7 +249,7 @@ class _SellerProfileTabState extends State<SellerProfileTab> {
                       const SizedBox(height: 8),
                       Text(
                         _profileImageUrl != null ? 'Tap to change or remove photo' : 'Tap to add photo',
-                        style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                        style: TextStyle(color: Colors.grey[600], fontSize: 15),
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -301,8 +301,8 @@ class _SellerProfileTabState extends State<SellerProfileTab> {
   Widget _buildInfoTile(IconData icon, String label, String value) {
     return ListTile(
       leading: Icon(icon, color: AppColors.primary),
-      title: Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-      subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
+      title: Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 15)),
+      subtitle: Text(value, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 17)),
     );
   }
 }

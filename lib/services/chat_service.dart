@@ -64,6 +64,7 @@ class ChatService {
 
       await _messages.add({
         'conversationId': conversationId,
+        'participantIds': [buyerId, sellerId],
         'senderId': senderId,
         'senderName': senderName,
         'text': text,

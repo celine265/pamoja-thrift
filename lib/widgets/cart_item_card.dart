@@ -89,7 +89,7 @@ class CartItemCard extends StatelessWidget {
                         item.name,
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontSize: 19,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -105,7 +105,7 @@ class CartItemCard extends StatelessWidget {
                           'Size: ${item.selectedSize}',
                           style: TextStyle(
                             color: Colors.grey[700],
-                            fontSize: 12,
+                            fontSize: 15,
                           ),
                         ),
                       ),
@@ -115,14 +115,14 @@ class CartItemCard extends StatelessWidget {
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.bold,
-                          fontSize: 16,
+                          fontSize: 19,
                         ),
                       ),
                       Text(
                         'USD ${(item.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
                         style: TextStyle(
                           color: Colors.grey[600],
-                          fontSize: 12,
+                          fontSize: 15,
                         ),
                       ),
                     ],
@@ -175,7 +175,7 @@ class CartItemCard extends StatelessWidget {
                               '${item.quantity}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                                fontSize: 19,
                               ),
                             ),
                           ),

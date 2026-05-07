@@ -37,7 +37,8 @@ class CustomTextField extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.bold,
+                fontSize: 17,
                 color: Colors.grey[700],
               ),
         ),
@@ -51,6 +52,7 @@ class CustomTextField extends StatelessWidget {
           onChanged: onChanged,
           readOnly: readOnly,
           onTap: onTap,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
           decoration: InputDecoration(
             prefixIcon: prefixIcon != null ? Icon(prefixIcon) : null,
             prefix: prefix,
@@ -105,7 +107,8 @@ class CustomDropdown extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w500,
+                fontWeight: FontWeight.bold,
+                fontSize: 17,
                 color: Colors.grey[700],
               ),
         ),
@@ -139,7 +142,7 @@ class CustomDropdown extends StatelessWidget {
             ),
             items: items.map((item) => DropdownMenuItem(
               value: item,
-              child: Text(item),
+              child: Text(item, style: const TextStyle(fontSize: 17)),
             )).toList(),
             onChanged: onChanged,
             icon: Icon(Icons.arrow_drop_down, color: Colors.grey[600]),

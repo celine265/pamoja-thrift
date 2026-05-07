@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/seller_dashboard_provider.dart';
-import '../../widgets/seller/summary_card.dart';
 import '../../widgets/seller/order_list_item.dart';
-import '../../widgets/seller/filter_chips.dart';
-import '../../widgets/seller/wallet_section.dart';
 import '../../theme/app_theme.dart';
+import 'wallet_screen.dart';
 
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
@@ -72,19 +70,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     }
   }
 
-  void _showWithdrawModal() {
-    final provider = context.read<SellerDashboardProvider>();
-    final availableBalance = provider.availableBalance;
-    final pendingBalance = provider.pendingBalance;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) => _WithdrawModalContent(
-        availableBalance: availableBalance,
-        pendingBalance: pendingBalance,
-      ),
+  void _navigateToWallet() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const WalletScreen()),
     );
   }
 
@@ -98,12 +87,28 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           );
         }
 
-        final screenWidth = MediaQuery.of(context).size.width;
-        final cardWidth =
-            (screenWidth - AppSpacing.md * 2 - AppSpacing.sm * 2) / 3;
-
         return Scaffold(
           backgroundColor: AppColors.background,
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            backgroundColor: AppColors.primary,
+            title: const Text(
+              'Dashboard',
+              style: TextStyle(
+                color: AppColors.surface,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            actions: [
+              IconButton(
+                onPressed: _navigateToWallet,
+                icon: const Icon(
+                  Icons.account_balance_wallet,
+                  color: AppColors.surface,
+                ),
+              ),
+            ],
+          ),
           body: RefreshIndicator(
             onRefresh: () async {
               final authProvider = context.read<AuthProvider>();
@@ -119,9 +124,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildHeader(provider, cardWidth),
-                  _buildFilters(provider),
-                  _buildWalletSection(provider),
+                  _buildTimeFilters(provider),
+                  _buildSummaryCards(provider),
+                  _buildStatusFilters(provider),
                   _buildOrdersList(provider),
                   const SizedBox(height: 120),
                 ],
@@ -133,103 +138,207 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     );
   }
 
-  Widget _buildHeader(SellerDashboardProvider provider, double cardWidth) {
+  Widget _buildTimeFilters(SellerDashboardProvider provider) {
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(AppRadius.lg),
-          bottomRight: Radius.circular(AppRadius.lg),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.cardShadow,
-            blurRadius: 20,
-            offset: Offset(0, 8),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ...[
+                  TimeFilter.today,
+                  TimeFilter.thisWeek,
+                  TimeFilter.thisMonth,
+                ].map((filter) {
+                  final isSelected = filter == provider.timeFilter;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: ChoiceChip(
+                      label: Text(_getTimeFilterLabel(filter)),
+                      selected: isSelected,
+                      onSelected: (_) => provider.setTimeFilter(filter),
+                      backgroundColor: AppColors.surface,
+                      selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                      labelStyle: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                      ),
+                      side: BorderSide(
+                        color: isSelected ? AppColors.primary : AppColors.divider,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                    ),
+                  );
+                }),
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
+                  child: ChoiceChip(
+                    avatar: Icon(
+                      Icons.calendar_today,
+                      size: 16,
+                      color: provider.timeFilter == TimeFilter.custom
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                    ),
+                    label: Text(
+                      provider.customDateRangeLabel ?? 'Custom',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: provider.timeFilter == TimeFilter.custom
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                    selected: provider.timeFilter == TimeFilter.custom,
+                    onSelected: (_) => _showDateRangePicker(),
+                    backgroundColor: AppColors.surface,
+                    selectedColor: AppColors.primary.withValues(alpha: 0.15),
+                    side: BorderSide(
+                      color: provider.timeFilter == TimeFilter.custom
+                          ? AppColors.primary
+                          : AppColors.divider,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.md,
-            AppSpacing.lg,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Dashboard',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _buildSummaryCardsRow(provider, cardWidth),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
-  Widget _buildSummaryCardsRow(SellerDashboardProvider provider, double cardWidth) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Expanded(
-          child: SummaryCard(
-            label: 'Total Sales',
-            value: 'KSh ${provider.totalSales.toStringAsFixed(0)}',
-            valueColor: AppColors.primary,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: SummaryCard(
-            label: 'Net Profit',
-            value: 'KSh ${provider.netProfit.toStringAsFixed(0)}',
-            valueColor: AppColors.success,
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: SummaryCard(
-            label: 'Platform Fee',
-            value: 'KSh ${provider.platformFees.toStringAsFixed(0)}',
-            valueColor: AppColors.warning,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildFilters(SellerDashboardProvider provider) {
+  Widget _buildSummaryCards(SellerDashboardProvider provider) {
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.md),
-      child: FilterChips(
-        selectedTimeFilter: provider.timeFilter,
-        selectedStatusFilter: provider.statusFilter,
-        customDateRangeLabel: provider.customDateRangeLabel,
-        onTimeFilterChanged: provider.setTimeFilter,
-        onStatusFilterChanged: provider.setStatusFilter,
-        onCustomDateTap: _showDateRangePicker,
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildStyledCard(
+              label: 'Total Sales',
+              value: 'KSh ${provider.totalSales.toStringAsFixed(0)}',
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: _buildStyledCard(
+              label: 'Net Profit',
+              value: 'KSh ${provider.netProfit.toStringAsFixed(0)}',
+              color: AppColors.success,
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildWalletSection(SellerDashboardProvider provider) {
-    return Padding(
+  Widget _buildStyledCard({
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            color.withValues(alpha: 0.1),
+            color.withValues(alpha: 0.05),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: color.withValues(alpha: 0.2),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w800,
+                color: color,
+                height: 1.1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusFilters(SellerDashboardProvider provider) {
+    return Container(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: WalletSection(
-        availableBalance: provider.availableBalance,
-        pendingBalance: provider.pendingBalance,
-        onWithdrawTap: _showWithdrawModal,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: StatusFilter.values.map((filter) {
+            final isSelected = filter == provider.statusFilter;
+            return Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: ChoiceChip(
+                label: Text(_getStatusFilterLabel(filter)),
+                selected: isSelected,
+                onSelected: (_) => provider.setStatusFilter(filter),
+                backgroundColor: AppColors.surface,
+                selectedColor: _getStatusFilterColor(filter).withValues(alpha: 0.15),
+                labelStyle: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: isSelected 
+                      ? _getStatusFilterColor(filter) 
+                      : AppColors.textSecondary,
+                ),
+                side: BorderSide(
+                  color: isSelected 
+                      ? _getStatusFilterColor(filter) 
+                      : AppColors.divider,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+              ),
+            );
+          }).toList(),
+        ),
       ),
     );
   }
@@ -298,6 +407,45 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         ],
       ),
     );
+  }
+
+  String _getTimeFilterLabel(TimeFilter filter) {
+    switch (filter) {
+      case TimeFilter.today:
+        return 'Today';
+      case TimeFilter.thisWeek:
+        return 'This Week';
+      case TimeFilter.thisMonth:
+        return 'This Month';
+      case TimeFilter.custom:
+        return 'Custom';
+    }
+  }
+
+  String _getStatusFilterLabel(StatusFilter filter) {
+    switch (filter) {
+      case StatusFilter.all:
+        return 'All';
+      case StatusFilter.completed:
+        return 'Completed';
+      case StatusFilter.pending:
+        return 'Pending';
+      case StatusFilter.cancelled:
+        return 'Cancelled';
+    }
+  }
+
+  Color _getStatusFilterColor(StatusFilter filter) {
+    switch (filter) {
+      case StatusFilter.all:
+        return AppColors.primary;
+      case StatusFilter.completed:
+        return AppColors.success;
+      case StatusFilter.pending:
+        return AppColors.warning;
+      case StatusFilter.cancelled:
+        return AppColors.error;
+    }
   }
 }
 

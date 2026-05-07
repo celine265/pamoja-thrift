@@ -65,18 +65,27 @@ service cloud.firestore {
 
     // ======================
     // CONVERSATIONS
-    // Anyone authenticated can read/create
+    // Only participants can access their conversations
     // ======================
     match /conversations/{conversationId} {
-      allow read, create, update: if isAuthenticated();
+      allow create: if isAuthenticated();
+      
+      allow read: if isAuthenticated() 
+        && request.auth.uid in resource.data.participantIds;
+      
+      allow update: if isAuthenticated()
+        && request.auth.uid in resource.data.participantIds;
     }
 
     // ======================
     // MESSAGES
-    // Anyone authenticated can read/create messages
+    // Only conversation participants can access messages
     // ======================
     match /messages/{messageId} {
-      allow read, create: if isAuthenticated();
+      allow create: if isAuthenticated();
+      
+      allow read: if isAuthenticated()
+        && request.auth.uid in resource.data.participantIds;
     }
 
     // ======================

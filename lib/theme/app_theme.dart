@@ -34,56 +34,56 @@ class AppRadius {
 
 class AppTextStyles {
   static const TextStyle display = TextStyle(
-    fontSize: 28,
+    fontSize: 34,
     fontWeight: FontWeight.w700,
     height: 1.2,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle title = TextStyle(
-    fontSize: 20,
+    fontSize: 24,
     fontWeight: FontWeight.w600,
     height: 1.3,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle productName = TextStyle(
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: FontWeight.w500,
     height: 1.4,
     color: AppColors.textPrimary,
   );
 
   static const TextStyle price = TextStyle(
-    fontSize: 16,
+    fontSize: 19,
     fontWeight: FontWeight.w700,
     height: 1.0,
     color: AppColors.primary,
   );
 
   static const TextStyle priceSecondary = TextStyle(
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: FontWeight.w400,
     height: 1.0,
     color: AppColors.textSecondary,
   );
 
   static const TextStyle button = TextStyle(
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: FontWeight.w600,
     height: 1.0,
     color: AppColors.surface,
   );
 
   static const TextStyle caption = TextStyle(
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: FontWeight.w400,
     height: 1.3,
     color: AppColors.textSecondary,
   );
 
   static const TextStyle label = TextStyle(
-    fontSize: 11,
+    fontSize: 14,
     fontWeight: FontWeight.w500,
     height: 1.0,
     color: AppColors.textSecondary,
@@ -121,7 +121,7 @@ class AppTheme {
         centerTitle: true,
         elevation: 0,
         titleTextStyle: TextStyle(
-          fontSize: 18,
+          fontSize: 22,
           fontWeight: FontWeight.w600,
           color: AppColors.surface,
         ),
@@ -216,33 +216,33 @@ class AppTheme {
         headlineLarge: AppTextStyles.display,
         headlineMedium: AppTextStyles.title,
         headlineSmall: TextStyle(
-          fontSize: 18,
+          fontSize: 22,
           fontWeight: FontWeight.w600,
           height: 1.3,
           color: AppColors.textPrimary,
         ),
         titleLarge: AppTextStyles.title,
         titleMedium: TextStyle(
-          fontSize: 16,
+          fontSize: 19,
           fontWeight: FontWeight.w500,
           height: 1.3,
           color: AppColors.textPrimary,
         ),
         bodyLarge: TextStyle(
-          fontSize: 16,
+          fontSize: 19,
           fontWeight: FontWeight.w400,
           height: 1.5,
           color: AppColors.textPrimary,
         ),
         bodyMedium: TextStyle(
-          fontSize: 14,
+          fontSize: 17,
           fontWeight: FontWeight.w400,
           height: 1.5,
           color: AppColors.textPrimary,
         ),
         bodySmall: AppTextStyles.caption,
         labelLarge: TextStyle(
-          fontSize: 14,
+          fontSize: 17,
           fontWeight: FontWeight.w500,
           height: 1.0,
           color: AppColors.textPrimary,
@@ -272,7 +272,7 @@ class AppTheme {
         centerTitle: true,
         elevation: 0,
         titleTextStyle: const TextStyle(
-          fontSize: 18,
+          fontSize: 22,
           fontWeight: FontWeight.w600,
           color: Colors.white,
         ),
@@ -362,67 +362,67 @@ class AppTheme {
       ),
       textTheme: TextTheme(
         displayLarge: const TextStyle(
-          fontSize: 28,
+          fontSize: 34,
           fontWeight: FontWeight.w700,
           height: 1.2,
           color: Colors.white,
         ),
         headlineLarge: const TextStyle(
-          fontSize: 28,
+          fontSize: 34,
           fontWeight: FontWeight.w700,
           height: 1.2,
           color: Colors.white,
         ),
         headlineMedium: const TextStyle(
-          fontSize: 24,
+          fontSize: 28,
           fontWeight: FontWeight.w600,
           height: 1.3,
           color: Colors.white,
         ),
         headlineSmall: const TextStyle(
-          fontSize: 20,
+          fontSize: 22,
           fontWeight: FontWeight.w600,
           height: 1.3,
           color: Colors.white,
         ),
         titleLarge: const TextStyle(
-          fontSize: 18,
+          fontSize: 24,
           fontWeight: FontWeight.w600,
           height: 1.3,
           color: Colors.white,
         ),
         titleMedium: const TextStyle(
-          fontSize: 16,
+          fontSize: 19,
           fontWeight: FontWeight.w500,
           height: 1.3,
           color: Colors.white,
         ),
         bodyLarge: const TextStyle(
-          fontSize: 16,
+          fontSize: 19,
           fontWeight: FontWeight.w400,
           height: 1.5,
           color: Colors.white,
         ),
         bodyMedium: const TextStyle(
-          fontSize: 14,
+          fontSize: 17,
           fontWeight: FontWeight.w400,
           height: 1.5,
           color: Colors.white,
         ),
         bodySmall: TextStyle(
-          fontSize: 12,
+          fontSize: 15,
           fontWeight: FontWeight.w400,
           height: 1.3,
           color: Colors.white70,
         ),
         labelLarge: const TextStyle(
-          fontSize: 14,
+          fontSize: 17,
           fontWeight: FontWeight.w500,
           height: 1.0,
           color: Colors.white,
         ),
         labelSmall: TextStyle(
-          fontSize: 11,
+          fontSize: 14,
           fontWeight: FontWeight.w500,
           height: 1.0,
           color: Colors.white70,

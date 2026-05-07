@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 class StorageService {
@@ -18,11 +19,7 @@ class StorageService {
     return await snapshot.ref.getDownloadURL();
   }
 
-  Future<String> uploadProfileImageWithProgress(
-    File image,
-    String uid, {
-    void Function(double)? onProgress,
-  }) async {
+  Future<String> uploadProfileImageWithProgress(File image, String uid, {void Function(double)? onProgress}) async {
     final ref = _storage.ref().child('profiles').child(uid).child('profile.jpg');
     final uploadTask = ref.putFile(image);
 
@@ -54,15 +51,29 @@ class StorageService {
     } catch (_) {}
   }
 
-  Future<String> uploadProductImageWithThumbnail(
-    File image,
-    String productId,
-    int index,
-  ) async {
+  Future<String> uploadProductImageWithThumbnail(File image, String productId, int index) async {
+    print('=========== STORAGE DEBUG ===========');
+    print('USER: ${FirebaseAuth.instance.currentUser}');
+    print('UID: ${FirebaseAuth.instance.currentUser?.uid}');
+    print('EMAIL: ${FirebaseAuth.instance.currentUser?.email}');
+    print('BUCKET: ${_storage.bucket}');
+    print('PRODUCT ID: $productId');
+    print('IMAGE PATH: ${image.path}');
+    print('====================================');
+
     final ref = _storage.ref().child('products').child(productId).child('image_$index.jpg');
+
+    print('REF PATH: ${ref.fullPath}');
+
     final uploadTask = ref.putFile(image);
+
     final snapshot = await uploadTask;
-    return await snapshot.ref.getDownloadURL();
+
+    final url = await snapshot.ref.getDownloadURL();
+
+    print('UPLOAD SUCCESS: $url');
+
+    return url;
   }
 
   Future<List<Map<String, String>>> uploadProductImagesWithThumbnailsDetailed(
@@ -70,15 +81,12 @@ class StorageService {
     String productId,
   ) async {
     final results = <Map<String, String>>[];
-    
+
     for (var i = 0; i < images.length; i++) {
       final mainUrl = await uploadProductImageWithThumbnail(images[i], productId, i);
-      results.add({
-        'main': mainUrl,
-        'thumbnail': mainUrl,
-      });
+      results.add({'main': mainUrl, 'thumbnail': mainUrl});
     }
-    
+
     return results;
   }
 

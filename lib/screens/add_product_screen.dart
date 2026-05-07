@@ -286,14 +286,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 children: [
                   TextButton.icon(
                     onPressed: _showImageSourceDialog,
-                    icon: const Icon(Icons.camera_alt),
-                    label: Text(_totalImageCount > 0 ? 'Add More Images' : 'Add Images'),
+                    icon: const Icon(Icons.camera_alt, size: 20),
+                    label: Text(_totalImageCount > 0 ? 'Add More Images' : 'Add Images', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   ),
                   if (_totalImageCount > 0)
                     TextButton.icon(
                       onPressed: _showImageSourceDialog,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Change All'),
+                      icon: const Icon(Icons.refresh, size: 20),
+                      label: const Text('Change All', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                     ),
                 ],
               ),
@@ -301,7 +301,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Text(
                   '$_totalImageCount/$maxImages images',
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  style: TextStyle(color: Colors.grey[600], fontSize: 15),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -359,7 +359,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               const SizedBox(height: 16),
               CustomTextField(controller: _descriptionController, label: 'Description', maxLines: 4),
               const SizedBox(height: 16),
-              Text('Available Sizes', style: Theme.of(context).textTheme.titleSmall),
+              Text('Available Sizes', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 17, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -388,7 +388,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 const SizedBox(height: 4),
                 Text(
                   'Cannot mark as sold - stock is zero',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[500], fontStyle: FontStyle.italic),
+                  style: TextStyle(fontSize: 15, color: Colors.grey[500], fontStyle: FontStyle.italic),
                 ),
               ],
               const SizedBox(height: 32),
@@ -408,7 +408,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       )
                     : Text(
                         widget.product != null ? 'Update Product' : 'Add Product',
-                        style: const TextStyle(fontSize: 16),
+                        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                       ),
               ),
             ],
@@ -479,7 +479,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
-              child: const Text('PRIMARY', style: TextStyle(color: Colors.white, fontSize: 10)),
+              child: const Text('PRIMARY', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
             ),
           ),
       ],
@@ -492,7 +492,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       children: [
         Icon(Icons.add_a_photo, size: 48, color: Colors.grey[400]),
         const SizedBox(height: 8),
-        Text('Tap to add images', style: TextStyle(color: const Color.fromARGB(255, 22, 17, 17))),
+        Text('Tap to add images', style: TextStyle(color: const Color.fromARGB(255, 22, 17, 17), fontSize: 17, fontWeight: FontWeight.w500)),
       ],
     );
   }

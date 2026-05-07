@@ -54,7 +54,7 @@ class CartSummary extends StatelessWidget {
                       'USD ${(total / AppConstants.exchangeRate).toStringAsFixed(2)}',
                       style: TextStyle(
                         color: Colors.grey[600],
-                        fontSize: 14,
+                        fontSize: 17,
                       ),
                     ),
                   ],
@@ -86,7 +86,7 @@ class CartSummary extends StatelessWidget {
                     : const Text(
                         'Proceed to Checkout',
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 19,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
