@@ -8,6 +8,7 @@ class OrderModel {
   final String buyerName;
   final String buyerPhone;
   final String buyerEmail;
+  final String? buyerAddress;
   final String sellerId;
   final String sellerName;
   final String productId;
@@ -16,6 +17,7 @@ class OrderModel {
   final int quantity;
   final String size;
   final double totalPrice;
+  final double costPrice;
   final OrderStatus status;
   final DateTime createdAt;
 
@@ -25,6 +27,7 @@ class OrderModel {
     required this.buyerName,
     required this.buyerPhone,
     required this.buyerEmail,
+    this.buyerAddress,
     required this.sellerId,
     required this.sellerName,
     required this.productId,
@@ -33,6 +36,7 @@ class OrderModel {
     required this.quantity,
     required this.size,
     required this.totalPrice,
+    this.costPrice = 0,
     required this.status,
     required this.createdAt,
   });
@@ -44,6 +48,7 @@ class OrderModel {
       buyerName: data['buyerName'] ?? '',
       buyerPhone: data['buyerPhone'] ?? '',
       buyerEmail: data['buyerEmail'] ?? '',
+      buyerAddress: data['buyerAddress'],
       sellerId: data['sellerId'] ?? '',
       sellerName: data['sellerName'] ?? '',
       productId: data['productId'] ?? '',
@@ -52,6 +57,7 @@ class OrderModel {
       quantity: data['quantity'] ?? 1,
       size: data['size'] ?? '',
       totalPrice: (data['totalPrice'] ?? 0).toDouble(),
+      costPrice: (data['costPrice'] ?? 0).toDouble(),
       status: _parseStatus(data['status']),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
     );
@@ -76,6 +82,7 @@ class OrderModel {
       'buyerName': buyerName,
       'buyerPhone': buyerPhone,
       'buyerEmail': buyerEmail,
+      'buyerAddress': buyerAddress,
       'sellerId': sellerId,
       'sellerName': sellerName,
       'productId': productId,
@@ -84,6 +91,7 @@ class OrderModel {
       'quantity': quantity,
       'size': size,
       'totalPrice': totalPrice,
+      'costPrice': costPrice,
       'status': status.name,
       'createdAt': Timestamp.fromDate(createdAt),
     };

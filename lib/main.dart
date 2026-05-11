@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
@@ -20,8 +21,12 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  await FirebaseAppCheck.instance.activate(androidProvider: AndroidProvider.debug);
-  await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(false);
+  // Only activate AppCheck on Android (not on web)
+  // Web doesn't support the same AppCheck providers
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    await FirebaseAppCheck.instance.activate(androidProvider: AndroidProvider.debug);
+    await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(false);
+  }
 
   await NotificationService.initialize();
   await NotificationService.requestPermissions();

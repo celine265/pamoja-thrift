@@ -156,6 +156,7 @@ class _CategoryProductsScreenState extends State<_CategoryProductsScreen> {
         productId: product.id,
         name: product.name,
         price: product.price,
+        costPrice: product.costPrice,
         imageUrl: product.primaryImageUrl,
         selectedSize: size,
         sellerId: product.sellerId,
@@ -266,10 +267,6 @@ class _CategoryProductCard extends StatelessWidget {
                     Text(
                       'KSh ${product.price.toStringAsFixed(0)}',
                       style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
-                    ),
-                    Text(
-                      '\$${(product.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
-                      style: TextStyle(color: Colors.grey[600], fontSize: 11),
                     ),
                     const Spacer(),
                     SizedBox(

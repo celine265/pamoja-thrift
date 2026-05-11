@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../services/chat_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../models/conversation_model.dart';
 import '../buyer/chat_screen.dart';
 
 class SellerMessagesTab extends StatelessWidget {
@@ -33,7 +34,7 @@ class SellerMessagesTab extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Messages')),
-      body: StreamBuilder<List<dynamic>>(
+      body: StreamBuilder<List<ConversationModel>>(
         stream: chatService.getConversationsStream(currentUser.uid),
         builder: (context, snapshot) {
           debugPrint('Seller snapshot state: ${snapshot.connectionState}');
@@ -108,6 +109,43 @@ class SellerMessagesTab extends StatelessWidget {
                         otherUserId: otherId,
                         otherUserName: otherName,
                       ),
+                    ),
+                  );
+                },
+                onLongPress: () {
+                  final chatService = ChatService();
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Delete Conversation'),
+                      content: Text('Delete conversation with $otherName? This will delete all messages.'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            try {
+                              await chatService.deleteConversation(conversation.conversationId);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Conversation deleted')),
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Failed to delete: $e')),
+                                );
+                              }
+                            }
+                          },
+                          style: TextButton.styleFrom(foregroundColor: Colors.red),
+                          child: const Text('Delete'),
+                        ),
+                      ],
                     ),
                   );
                 },

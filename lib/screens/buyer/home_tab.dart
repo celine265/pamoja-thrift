@@ -87,6 +87,7 @@ class _HomeTabState extends State<HomeTab> {
         productId: product.id,
         name: product.name,
         price: product.price,
+        costPrice: product.costPrice,
         imageUrl: product.primaryImageUrl,
         selectedSize: size,
         sellerId: product.sellerId,
@@ -99,8 +100,6 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   String _formatKsh(double price) => 'KSh ${price.toStringAsFixed(0)}';
-
-  String _formatUsd(double price) => '\$${(price / AppConstants.exchangeRate).toStringAsFixed(2)}';
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +149,6 @@ class _HomeTabState extends State<HomeTab> {
                           ),
                           onAddToCart: () => _addToCart(product),
                           formatPriceKsh: _formatKsh,
-                          formatPriceUsd: _formatUsd,
                         );
                       },
                     ),
@@ -227,14 +225,12 @@ class _ProductCard extends StatefulWidget {
   final VoidCallback onTap;
   final VoidCallback onAddToCart;
   final String Function(double) formatPriceKsh;
-  final String Function(double) formatPriceUsd;
 
   const _ProductCard({
     required this.product,
     required this.onTap,
     required this.onAddToCart,
     required this.formatPriceKsh,
-    required this.formatPriceUsd,
   });
 
   @override
@@ -260,7 +256,6 @@ class _ProductCardState extends State<_ProductCard> {
                   Text(widget.product.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 4),
                   Text(widget.formatPriceKsh(widget.product.price)),
-                  Text(widget.formatPriceUsd(widget.product.price)),
                   const SizedBox(height: 6),
                   SizedBox(
                     width: double.infinity,

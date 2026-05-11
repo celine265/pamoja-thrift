@@ -8,6 +8,7 @@ import '../models/cart_model.dart';
 import '../utils/constants.dart';
 import '../theme/app_theme.dart';
 import 'cart_screen.dart';
+import 'welcome_screen.dart';
 
 class BuyerDashboard extends StatefulWidget {
   const BuyerDashboard({super.key});
@@ -88,6 +89,7 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
                 productId: product.id,
                 name: product.name,
                 price: product.price,
+                costPrice: product.costPrice,
                 imageUrl: product.primaryImageUrl,
                 selectedSize: size,
               ));
@@ -113,7 +115,18 @@ class _BuyerDashboardState extends State<BuyerDashboard> {
 
   void _logout() async {
     final authProvider = context.read<AuthProvider>();
-    await authProvider.logout();
+    if (authProvider.isGuest) {
+      authProvider.clearGuestMode();
+      if (mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const WelcomeScreen()),
+          (route) => false,
+        );
+      }
+    } else {
+      await authProvider.logout();
+    }
   }
 
   @override
@@ -255,13 +268,6 @@ class _ProductCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    '\$${(product.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
                   const Spacer(),
                   SizedBox(
                     width: double.infinity,

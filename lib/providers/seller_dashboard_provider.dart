@@ -16,15 +16,12 @@ class SellerDashboardProvider extends ChangeNotifier {
   bool _isLoading = true;
   String? _error;
 
-  TimeFilter _timeFilter = TimeFilter.thisWeek;
+  TimeFilter _timeFilter = TimeFilter.today;
   StatusFilter _statusFilter = StatusFilter.all;
   StreamSubscription<List<OrderModel>>? _ordersSub;
 
   DateTime? _customStartDate;
   DateTime? _customEndDate;
-
-  double _platformFeePercent = 10.0;
-  bool _feeLoaded = false;
 
   // ================= GETTERS =================
 
@@ -37,8 +34,6 @@ class SellerDashboardProvider extends ChangeNotifier {
 
   DateTime? get customStartDate => _customStartDate;
   DateTime? get customEndDate => _customEndDate;
-
-  double get platformFeePercent => _platformFeePercent;
 
   bool get isCustomDateRange => _customStartDate != null && _customEndDate != null;
 
@@ -70,23 +65,22 @@ class SellerDashboardProvider extends ChangeNotifier {
   // ================= SALES (Current Filter) =================
 
   double get totalSales {
-    final completed = filteredOrders.where(
-      (o) => o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered,
+    final validOrders = filteredOrders.where(
+      (o) => o.status == OrderStatus.pending || o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered,
     );
 
-    return completed.fold(0.0, (total, o) => total + o.totalPrice);
+    return validOrders.fold(0.0, (total, o) => total + o.totalPrice);
   }
 
-  double get platformFees {
-    final completed = filteredOrders.where(
-      (o) => o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered,
+  double get grossProfit {
+    final validOrders = filteredOrders.where(
+      (o) => o.status == OrderStatus.pending || o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered,
     );
 
-    return completed.fold(0.0, (total, o) => total + (o.totalPrice * (_platformFeePercent / 100)));
-  }
-
-  double get netProfit {
-    return totalSales - platformFees;
+    return validOrders.fold(0.0, (total, o) {
+      final profit = o.totalPrice - (o.costPrice * o.quantity);
+      return total + profit;
+    });
   }
 
   // ================= WALLET =================
@@ -95,7 +89,7 @@ class SellerDashboardProvider extends ChangeNotifier {
   double get availableBalance {
     final delivered = _orders.where((o) => o.status == OrderStatus.delivered);
 
-    return delivered.fold(0.0, (total, o) => total + (o.totalPrice * (1 - _platformFeePercent / 100)));
+    return delivered.fold(0.0, (total, o) => total + o.totalPrice);
   }
 
   // Pending orders not yet cleared (includes confirmed/pending)
@@ -109,7 +103,7 @@ class SellerDashboardProvider extends ChangeNotifier {
   double get totalEarnings {
     final completed = _orders.where((o) => o.status == OrderStatus.delivered);
 
-    return completed.fold(0.0, (total, o) => total + (o.totalPrice * (1 - _platformFeePercent / 100)));
+    return completed.fold(0.0, (total, o) => total + o.totalPrice);
   }
 
   // ================= TOP PRODUCTS =================
@@ -196,7 +190,6 @@ class SellerDashboardProvider extends ChangeNotifier {
 
     try {
       _orders = await _orderService.getSellerOrders(sellerId);
-      await _loadPlatformFee(sellerId);
     } catch (e) {
       _error = e.toString();
     }
@@ -225,23 +218,6 @@ class SellerDashboardProvider extends ChangeNotifier {
             notifyListeners();
           },
         );
-  }
-
-  Future<void> _loadPlatformFee(String sellerId) async {
-    if (_feeLoaded) return;
-
-    try {
-      final doc = await _firestore.collection('sellers').doc(sellerId).get();
-      if (doc.exists && doc.data() != null) {
-        final fee = doc.data()!['platformFeePercent'];
-        if (fee != null) {
-          _platformFeePercent = (fee as num).toDouble();
-        }
-      }
-      _feeLoaded = true;
-    } catch (e) {
-      debugPrint('Failed to load platform fee: $e');
-    }
   }
 
   // ================= FILTER CONTROLS =================
@@ -286,7 +262,7 @@ class SellerDashboardProvider extends ChangeNotifier {
       startOfPeriod = _getStartOfPeriod(now, _timeFilter);
     }
 
-    var filtered = orders.where((o) => o.createdAt.isAfter(startOfPeriod)).toList();
+    var filtered = orders.where((o) => !o.createdAt.isBefore(startOfPeriod)).toList();
 
     if (isCustomDateRange && _customEndDate != null) {
       final endOfPeriod = DateTime(_customEndDate!.year, _customEndDate!.month, _customEndDate!.day, 23, 59, 59);
@@ -321,7 +297,8 @@ class SellerDashboardProvider extends ChangeNotifier {
         return DateTime(now.year, now.month, now.day);
 
       case TimeFilter.thisWeek:
-        return now.subtract(Duration(days: now.weekday - 1));
+        final daysFromMonday = now.weekday - 1;
+        return DateTime(now.year, now.month, now.day - daysFromMonday);
 
       case TimeFilter.thisMonth:
         return DateTime(now.year, now.month, 1);

@@ -4,6 +4,7 @@ class ProductModel {
   final String id;
   final String name;
   final double price;
+  final double costPrice;
   final List<String> imageUrls;
   final List<String> thumbnailUrls;
   final String category;
@@ -20,6 +21,7 @@ class ProductModel {
     required this.id,
     required this.name,
     required this.price,
+    this.costPrice = 0,
     required this.imageUrls,
     this.thumbnailUrls = const [],
     required this.category,
@@ -65,6 +67,7 @@ class ProductModel {
       id: docId,
       name: data['name'] ?? '',
       price: (data['price'] ?? 0).toDouble(),
+      costPrice: (data['costPrice'] ?? 0).toDouble(),
       imageUrls: imageUrlsList,
       thumbnailUrls: thumbnailUrlsList,
       category: data['category'] ?? '',
@@ -83,6 +86,7 @@ class ProductModel {
     return {
       'name': name,
       'price': price,
+      'costPrice': costPrice,
       'imageUrls': imageUrls,
       'thumbnailUrls': thumbnailUrls,
       'category': category,

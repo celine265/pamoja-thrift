@@ -5,6 +5,7 @@ import '../../providers/seller_dashboard_provider.dart';
 import '../../widgets/seller/order_list_item.dart';
 import '../../theme/app_theme.dart';
 import 'wallet_screen.dart';
+import 'order_details_screen.dart';
 
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
@@ -170,8 +171,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                       backgroundColor: AppColors.surface,
                       selectedColor: AppColors.primary.withValues(alpha: 0.15),
                       labelStyle: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                         color: isSelected ? AppColors.primary : AppColors.textSecondary,
                       ),
                       side: BorderSide(
@@ -196,8 +197,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                     label: Text(
                       provider.customDateRangeLabel ?? 'Custom',
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
                         color: provider.timeFilter == TimeFilter.custom
                             ? AppColors.primary
                             : AppColors.textSecondary,
@@ -240,8 +241,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: _buildStyledCard(
-              label: 'Net Profit',
-              value: 'KSh ${provider.netProfit.toStringAsFixed(0)}',
+              label: 'Gross Profit',
+              value: 'KSh ${provider.grossProfit.toStringAsFixed(0)}',
               color: AppColors.success,
             ),
           ),
@@ -279,7 +280,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
               color: color,
             ),
@@ -291,7 +292,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             child: Text(
               value,
               style: TextStyle(
-                fontSize: 24,
+                fontSize: 28,
                 fontWeight: FontWeight.w800,
                 color: color,
                 height: 1.1,
@@ -321,8 +322,8 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 backgroundColor: AppColors.surface,
                 selectedColor: _getStatusFilterColor(filter).withValues(alpha: 0.15),
                 labelStyle: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                   color: isSelected 
                       ? _getStatusFilterColor(filter) 
                       : AppColors.textSecondary,
@@ -369,7 +370,24 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             const Divider(height: 1, color: AppColors.divider),
         itemBuilder: (context, index) {
           final order = provider.filteredOrders[index];
-          return OrderListItem(order: order);
+          return OrderListItem(
+            order: order,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => OrderDetailsScreen(
+                    buyerId: order.buyerId,
+                    buyerName: order.buyerName,
+                    buyerPhone: order.buyerPhone,
+                    buyerEmail: order.buyerEmail,
+                    buyerAddress: order.buyerAddress,
+                    allOrders: provider.orders.where((o) => o.buyerId == order.buyerId).toList(),
+                  ),
+                ),
+              );
+            },
+          );
         },
       ),
     );

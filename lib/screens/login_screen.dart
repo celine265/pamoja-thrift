@@ -75,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.shopping_bag, size: 80, color: AppColors.primary),
+                  Image.asset('assets/logos/2.png', width: 100, height: 100, fit: BoxFit.contain),
                   const SizedBox(height: 16),
                   Text(
                     'Pamoja Thrift',

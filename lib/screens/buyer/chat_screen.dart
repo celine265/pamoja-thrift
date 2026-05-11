@@ -53,6 +53,43 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  void _showDeleteDialog(String messageId, String messageText) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Message'),
+        content: Text('Delete this message?\n\n"${messageText.length > 50 ? '${messageText.substring(0, 50)}...' : messageText}"'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              try {
+                await _chatService.deleteMessage(messageId);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Message deleted')),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed to delete: $e')),
+                  );
+                }
+              }
+            },
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _messageController.dispose();
@@ -81,7 +118,22 @@ class _ChatScreenState extends State<ChatScreen> {
                 }
 
                 if (snapshot.hasError) {
-                  return const Center(child: Text("Error loading messages"));
+                  debugPrint('Chat error: ${snapshot.error}');
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                        const SizedBox(height: 16),
+                        Text("Error: ${snapshot.error}"),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: () => setState(() {}),
+                          child: const Text("Retry"),
+                        ),
+                      ],
+                    ),
+                  );
                 }
 
                 final messages = snapshot.data ?? [];
@@ -104,26 +156,29 @@ class _ChatScreenState extends State<ChatScreen> {
                     final message = messages[index];
                     final isMe = message.senderId == currentUserId;
 
-                    return Align(
-                      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(vertical: 4),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
-                        decoration: BoxDecoration(
-                          color: isMe ? AppColors.primary : Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(message.text, style: TextStyle(color: isMe ? Colors.white : Colors.black)),
-                            const SizedBox(height: 4),
-                            Text(
-                              message.timestamp != null ? DateFormat('HH:mm').format(message.timestamp!) : '',
-                              style: TextStyle(fontSize: 10, color: isMe ? Colors.white70 : Colors.grey),
-                            ),
-                          ],
+                    return GestureDetector(
+                      onLongPress: () => _showDeleteDialog(message.messageId, message.text),
+                      child: Align(
+                        alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+                          decoration: BoxDecoration(
+                            color: isMe ? AppColors.primary : Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(message.text, style: TextStyle(color: isMe ? Colors.white : Colors.black)),
+                              const SizedBox(height: 4),
+                              Text(
+                                message.timestamp != null ? DateFormat('HH:mm').format(message.timestamp!) : '',
+                                style: TextStyle(fontSize: 10, color: isMe ? Colors.white70 : Colors.grey),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );

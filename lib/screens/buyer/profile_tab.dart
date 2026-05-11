@@ -46,6 +46,89 @@ class _ProfileTabState extends State<ProfileTab> {
     }
   }
 
+  void _showAddressDialog() {
+    final authProvider = context.read<AuthProvider>();
+    final streetController = TextEditingController();
+    final cityController = TextEditingController();
+    final postalController = TextEditingController();
+    final landmarkController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('My Delivery Address'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: streetController,
+                decoration: const InputDecoration(
+                  labelText: 'Street Address *',
+                  hintText: 'e.g., P.O. Box 123, House No.',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: cityController,
+                decoration: const InputDecoration(
+                  labelText: 'City/Area *',
+                  hintText: 'e.g., Nairobi, Mombasa',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: postalController,
+                decoration: const InputDecoration(
+                  labelText: 'Postal Code (Optional)',
+                  hintText: 'e.g., 00100',
+                ),
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: landmarkController,
+                decoration: const InputDecoration(
+                  labelText: 'Landmark (Optional)',
+                  hintText: 'e.g., Near supermarket',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (streetController.text.trim().isEmpty || cityController.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please fill in street address and city')),
+                );
+                return;
+              }
+              await authProvider.saveAddress(
+                streetAddress: streetController.text.trim(),
+                city: cityController.text.trim(),
+                postalCode: postalController.text.trim(),
+                landmark: landmarkController.text.trim(),
+              );
+              if (context.mounted) {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Address saved successfully!')),
+                );
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<ImageSource?> _showImageSourceSheet() async {
     return await showModalBottomSheet<ImageSource>(
       context: context,
@@ -283,6 +366,12 @@ class _ProfileTabState extends State<ProfileTab> {
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavouritesScreen())),
           ),
           ListTile(
+            leading: const Icon(Icons.location_on_outlined),
+            title: const Text('My Address'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showAddressDialog(),
+          ),
+          ListTile(
             leading: const Icon(Icons.settings_outlined),
             title: const Text('Settings'),
             trailing: const Icon(Icons.chevron_right),
@@ -315,7 +404,18 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
               );
               if (confirm == true) {
-                await authProvider.logout();
+                if (authProvider.isGuest) {
+                  authProvider.clearGuestMode();
+                  if (mounted) {
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (context) => const WelcomeScreen()),
+                      (route) => false,
+                    );
+                  }
+                } else {
+                  await authProvider.logout();
+                }
               }
             },
           ),

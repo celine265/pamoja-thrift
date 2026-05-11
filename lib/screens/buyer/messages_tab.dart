@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../services/chat_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../models/conversation_model.dart';
 import 'chat_screen.dart';
 
 class MessagesTab extends StatelessWidget {
@@ -20,9 +21,9 @@ class MessagesTab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.message_outlined, size: 64, color: Colors.grey[400]),
+              Icon(Icons.message_outlined, size: 64, color: Colors.grey),
               const SizedBox(height: 16),
-              Text('Sign in to view messages', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
+              Text('Sign in to view messages', style: TextStyle(fontSize: 16, color: Colors.grey)),
             ],
           ),
         ),
@@ -33,68 +34,125 @@ class MessagesTab extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Messages')),
-      body: StreamBuilder(
+      body: StreamBuilder<List<ConversationModel>>(
         stream: chatService.getConversationsStream(currentUser.uid),
         builder: (context, snapshot) {
-          debugPrint('Buyer snapshot state: ${snapshot.connectionState}');
-          debugPrint('Buyer has data: ${snapshot.hasData}, data: ${snapshot.data}');
-          debugPrint('Buyer has error: ${snapshot.hasError}, error: ${snapshot.error}');
-          
+          // DEBUG (safe to remove later)
+          debugPrint('State: ${snapshot.connectionState}');
+          debugPrint('Has data: ${snapshot.hasData}');
+          debugPrint('Error: ${snapshot.error}');
+
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(child: Text('Something went wrong\n${snapshot.error}', textAlign: TextAlign.center));
           }
 
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          final conversations = snapshot.data ?? [];
+
+          if (conversations.isEmpty) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.message_outlined, size: 64, color: Colors.grey[400]),
+                  Icon(Icons.chat_bubble_outline, size: 64, color: Colors.grey),
                   const SizedBox(height: 16),
-                  Text('No messages yet', style: TextStyle(fontSize: 16, color: Colors.grey[600])),
+                  Text('No messages yet', style: TextStyle(fontSize: 16, color: Colors.grey)),
                   const SizedBox(height: 8),
-                  Text('Start a conversation by contacting a seller', style: TextStyle(color: Colors.grey[500], fontSize: 13)),
+                  Text('Start chatting with sellers', style: TextStyle(color: Colors.grey)),
                 ],
               ),
             );
           }
 
-          final conversations = snapshot.data!;
-
           return ListView.builder(
             itemCount: conversations.length,
             itemBuilder: (context, index) {
               final conversation = conversations[index];
+
               final otherName = conversation.getOtherParticipantName(currentUser.uid);
+
+              final otherId = conversation.getOtherParticipantId(currentUser.uid);
 
               return ListTile(
                 leading: CircleAvatar(
                   backgroundColor: AppColors.primary,
-                  child: Text(otherName.isNotEmpty ? otherName[0].toUpperCase() : '?', style: const TextStyle(color: Colors.white)),
+                  child: Text(
+                    otherName.isNotEmpty ? otherName[0].toUpperCase() : '?',
+                    style: const TextStyle(color: Colors.white),
+                  ),
                 ),
-                title: Text(otherName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text(conversation.lastMessage, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.grey[600])),
+                title: Text(
+                  otherName.isNotEmpty ? otherName : 'Unknown User',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                subtitle: Text(
+                  conversation.lastMessage.isNotEmpty ? conversation.lastMessage : 'No messages yet',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.grey),
+                ),
                 trailing: conversation.unreadCount > 0
                     ? Container(
                         padding: const EdgeInsets.all(6),
                         decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                        child: Text('${conversation.unreadCount}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                        child: Text(
+                          '${conversation.unreadCount}',
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        ),
                       )
                     : null,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ChatScreen(
-                      conversationId: conversation.conversationId,
-                      otherUserId: conversation.getOtherParticipantId(currentUser.uid),
-                      otherUserName: otherName,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ChatScreen(
+                        conversationId: conversation.conversationId,
+                        otherUserId: otherId,
+                        otherUserName: otherName,
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
+                onLongPress: () {
+                  final chatService = ChatService();
+                  showDialog(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      title: const Text('Delete Conversation'),
+                      content: Text('Delete conversation with $otherName? This will delete all messages.'),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Cancel'),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            try {
+                              await chatService.deleteConversation(conversation.conversationId);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Conversation deleted')),
+                                );
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Failed to delete: $e')),
+                                );
+                              }
+                            }
+                          },
+                          style: TextButton.styleFrom(foregroundColor: Colors.red),
+                          child: const Text('Delete'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
               );
             },
           );

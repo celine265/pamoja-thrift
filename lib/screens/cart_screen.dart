@@ -544,13 +544,15 @@ class _CartScreenState extends State<CartScreen> {
 
   Future<void> _processCodOrder(BuildContext context, CartProvider cartProvider) async {
     try {
+      _orderCreated = false;
       await _createOrders(context, cartProvider);
     } catch (e) {
       print('COD ORDER ERROR: $e');
+      _orderCreated = false;
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Order Error: $e'), backgroundColor: Colors.red));
+        ).showSnackBar(SnackBar(content: Text('Order Error: ${e.toString()}'), backgroundColor: Colors.red));
       }
     }
   }
@@ -561,8 +563,32 @@ class _CartScreenState extends State<CartScreen> {
     _isProcessingPayment = false;
 
     final authProvider = context.read<AuthProvider>();
+    
+    if (authProvider.user == null) {
+      throw Exception('User not logged in');
+    }
+    
     final userDoc = await FirebaseFirestore.instance.collection('users').doc(authProvider.user!.uid).get();
     final userData = userDoc.data() ?? {};
+    
+    if (userData.isEmpty) {
+      throw Exception('User profile not found. Please complete your profile.');
+    }
+
+    final parts = <String>[];
+    if (userData['streetAddress'] != null && userData['streetAddress'].toString().isNotEmpty) {
+      parts.add(userData['streetAddress'].toString());
+    }
+    if (userData['city'] != null && userData['city'].toString().isNotEmpty) {
+      parts.add(userData['city'].toString());
+    }
+    if (userData['postalCode'] != null && userData['postalCode'].toString().isNotEmpty) {
+      parts.add(userData['postalCode'].toString());
+    }
+    if (userData['landmark'] != null && userData['landmark'].toString().isNotEmpty) {
+      parts.add(userData['landmark'].toString());
+    }
+    final buyerAddress = parts.isNotEmpty ? parts.join(', ') : null;
 
     for (final item in cartProvider.items) {
       final order = OrderModel(
@@ -571,6 +597,7 @@ class _CartScreenState extends State<CartScreen> {
         buyerName: userData['name'] ?? '',
         buyerPhone: userData['phone'] ?? '',
         buyerEmail: authProvider.user!.email ?? '',
+        buyerAddress: buyerAddress,
         sellerId: item.sellerId ?? '',
         sellerName: '',
         productId: item.productId,
@@ -579,6 +606,7 @@ class _CartScreenState extends State<CartScreen> {
         quantity: item.quantity,
         size: item.selectedSize,
         totalPrice: item.total,
+        costPrice: item.costPrice,
         status: OrderStatus.pending,
         createdAt: DateTime.now(),
       );
@@ -586,7 +614,7 @@ class _CartScreenState extends State<CartScreen> {
       final orderDocId = await _orderService.createOrder(order);
       
       await NotificationService.showOrderNotification(
-        id: DateTime.now().millisecondsSinceEpoch ~/ 1000 + item.productId.hashCode,
+        id: DateTime.now().millisecondsSinceEpoch.remainder(2147483647),
         title: 'New Order!',
         body: 'You have a new order for ${item.name}',
         orderId: orderDocId,

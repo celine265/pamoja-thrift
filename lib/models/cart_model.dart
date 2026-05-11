@@ -2,6 +2,7 @@ class CartItem {
   final String productId;
   final String name;
   final double price;
+  final double costPrice;
   final String imageUrl;
   final String selectedSize;
   final String? sellerId;
@@ -11,6 +12,7 @@ class CartItem {
     required this.productId,
     required this.name,
     required this.price,
+    this.costPrice = 0,
     required this.imageUrl,
     required this.selectedSize,
     this.sellerId,
@@ -24,6 +26,7 @@ class CartItem {
       'productId': productId,
       'name': name,
       'price': price,
+      'costPrice': costPrice,
       'imageUrl': imageUrl,
       'selectedSize': selectedSize,
       'sellerId': sellerId,
@@ -36,6 +39,7 @@ class CartItem {
       productId: json['productId'],
       name: json['name'],
       price: (json['price'] ?? 0).toDouble(),
+      costPrice: (json['costPrice'] ?? 0).toDouble(),
       imageUrl: json['imageUrl'] ?? '',
       selectedSize: json['selectedSize'],
       sellerId: json['sellerId'],

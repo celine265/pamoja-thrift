@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/cart_model.dart';
-import '../../utils/constants.dart';
 
 class CartItemCard extends StatelessWidget {
   final CartItem item;
@@ -116,13 +115,6 @@ class CartItemCard extends StatelessWidget {
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.bold,
                           fontSize: 19,
-                        ),
-                      ),
-                      Text(
-                        'USD ${(item.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
-                        style: TextStyle(
-                          color: Colors.grey[600],
-                          fontSize: 15,
                         ),
                       ),
                     ],

@@ -20,8 +20,21 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
   String? _userName;
   String? _userPhone;
   String? _userLocation;
+  String? _streetAddress;
+  String? _city;
+  String? _postalCode;
+  String? _landmark;
   bool _isLoading = true;
   String? _selectedPaymentMethod;
+
+  String get fullAddress {
+    final parts = <String>[];
+    if (_streetAddress != null && _streetAddress!.isNotEmpty) parts.add(_streetAddress!);
+    if (_city != null && _city!.isNotEmpty) parts.add(_city!);
+    if (_postalCode != null && _postalCode!.isNotEmpty) parts.add(_postalCode!);
+    if (_landmark != null && _landmark!.isNotEmpty) parts.add(_landmark!);
+    return parts.isNotEmpty ? parts.join(', ') : 'No address set';
+  }
 
   @override
   void initState() {
@@ -40,6 +53,10 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
             _userName = data['name'];
             _userPhone = data['phone'];
             _userLocation = data['location'] ?? 'Not provided';
+            _streetAddress = data['streetAddress'];
+            _city = data['city'];
+            _postalCode = data['postalCode'];
+            _landmark = data['landmark'];
           });
         }
       }
@@ -52,11 +69,101 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
     }
   }
 
+  void _editAddress() {
+    final streetController = TextEditingController(text: _streetAddress);
+    final cityController = TextEditingController(text: _city);
+    final postalController = TextEditingController(text: _postalCode);
+    final landmarkController = TextEditingController(text: _landmark);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delivery Address'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: streetController,
+                decoration: const InputDecoration(
+                  labelText: 'Street Address *',
+                  hintText: 'e.g., P.O. Box 123, House No.',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: cityController,
+                decoration: const InputDecoration(
+                  labelText: 'City/Area *',
+                  hintText: 'e.g., Nairobi, Mombasa',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: postalController,
+                decoration: const InputDecoration(
+                  labelText: 'Postal Code (Optional)',
+                  hintText: 'e.g., 00100',
+                ),
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: landmarkController,
+                decoration: const InputDecoration(
+                  labelText: 'Landmark (Optional)',
+                  hintText: 'e.g., Near supermarket',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (streetController.text.trim().isEmpty || cityController.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Please fill in street address and city')),
+                );
+                return;
+              }
+              
+              final user = FirebaseAuth.instance.currentUser;
+              if (user != null) {
+                await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+                  'streetAddress': streetController.text.trim(),
+                  'city': cityController.text.trim(),
+                  'postalCode': postalController.text.trim(),
+                  'landmark': landmarkController.text.trim(),
+                });
+                
+                setState(() {
+                  _streetAddress = streetController.text.trim();
+                  _city = cityController.text.trim();
+                  _postalCode = postalController.text.trim();
+                  _landmark = landmarkController.text.trim();
+                });
+              }
+              
+              if (context.mounted) {
+                Navigator.pop(context);
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartProvider = context.watch<CartProvider>();
     final totalKes = cartProvider.total;
-    final totalUsd = totalKes / AppConstants.exchangeRate;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Place Order'), centerTitle: true),
@@ -87,7 +194,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
                   const SizedBox(height: 8),
                   _buildPaymentMethodSelection(),
                   const SizedBox(height: 24),
-                  _buildTotalSection(totalKes, totalUsd),
+                  _buildTotalSection(totalKes),
                   const SizedBox(height: 24),
                   _buildConfirmButton(),
                 ],
@@ -107,6 +214,18 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Delivery Address', style: TextStyle(fontWeight: FontWeight.bold)),
+              TextButton.icon(
+                onPressed: _editAddress,
+                icon: const Icon(Icons.edit, size: 16),
+                label: const Text('Edit'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           Row(
             children: [
               const Icon(Icons.person, size: 16, color: Colors.grey),
@@ -128,7 +247,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
             children: [
               const Icon(Icons.location_on, size: 16, color: Colors.grey),
               const SizedBox(width: 8),
-              Expanded(child: Text(_userLocation ?? 'Not provided', style: const TextStyle(fontSize: 14))),
+              Expanded(child: Text(fullAddress, style: const TextStyle(fontSize: 14))),
             ],
           ),
         ],
@@ -177,31 +296,17 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
     );
   }
 
-  Widget _buildTotalSection(double totalKes, double totalUsd) {
+  Widget _buildTotalSection(double totalKes) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: Colors.grey.shade100, borderRadius: BorderRadius.circular(8)),
-      child: Column(
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Total:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              Text(
-                'KES ${totalKes.toStringAsFixed(0)}',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Text(
-                '(\$${totalUsd.toStringAsFixed(2)} USD)',
-                style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
-              ),
-            ],
+          const Text('Total:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          Text(
+            'KSh ${totalKes.toStringAsFixed(0)}',
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green),
           ),
         ],
       ),

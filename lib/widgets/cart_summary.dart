@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../utils/constants.dart';
 
 class CartSummary extends StatelessWidget {
   final int itemCount;
@@ -49,13 +48,6 @@ class CartSummary extends StatelessWidget {
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.bold,
                           ),
-                    ),
-                    Text(
-                      'USD ${(total / AppConstants.exchangeRate).toStringAsFixed(2)}',
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 17,
-                      ),
                     ),
                   ],
                 ),

@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../services/product_service.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/cart_provider.dart';
 import '../../models/product_model.dart';
+import '../../models/cart_model.dart';
 import '../../utils/constants.dart';
 import '../../theme/app_theme.dart';
 
@@ -52,6 +54,27 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
     });
   }
 
+  void _addToCart(ProductModel product) {
+    final cartProvider = context.read<CartProvider>();
+    final selectedSize = product.sizes.isNotEmpty ? product.sizes.first : 'One Size';
+    cartProvider.addItem(CartItem(
+      productId: product.id,
+      name: product.name,
+      price: product.price,
+      costPrice: product.costPrice,
+      imageUrl: product.primaryImageUrl,
+      selectedSize: selectedSize,
+      sellerId: product.sellerId,
+    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${product.name} added to cart'),
+        backgroundColor: AppColors.success,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -77,7 +100,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                     padding: const EdgeInsets.all(16),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 2,
-                      childAspectRatio: 0.7,
+                      childAspectRatio: 0.65,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),
@@ -139,9 +162,20 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                                     'KSh ${product.price.toStringAsFixed(0)}',
                                     style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
                                   ),
-                                  Text(
-                                    '\$${(product.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
-                                    style: TextStyle(color: Colors.grey[600], fontSize: 11),
+                                  const SizedBox(height: 8),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: ElevatedButton.icon(
+                                      onPressed: () => _addToCart(product),
+                                      icon: const Icon(Icons.shopping_cart, size: 16),
+                                      label: const Text('Add to Cart', style: TextStyle(fontSize: 12)),
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.primary,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(vertical: 8),
+                                        minimumSize: const Size(0, 32),
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),

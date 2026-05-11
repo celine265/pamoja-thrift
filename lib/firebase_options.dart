@@ -41,12 +41,12 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCj2UGT1lUa4dMMFQPPavemQNWyZTJkKMo',
-    appId: '1:465012186170:web:388ba93fd1379aec926903',
-    messagingSenderId: '465012186170',
-    projectId: 'mituyo-app2',
-    authDomain: 'mituyo-app2.firebaseapp.com',
-    storageBucket: 'mituyo-app2.firebasestorage.app',
+    apiKey: 'AIzaSyCXbNdoICMrrcs0a5h5ikU3REaiajr-s50',
+    appId: '1:1094062770811:web:53d74416628b79e4b1b0de',
+    messagingSenderId: '1094062770811',
+    projectId: 'pamoja--thrift',
+    authDomain: 'pamoja--thrift.firebaseapp.com',
+    storageBucket: 'pamoja--thrift.firebasestorage.app',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
@@ -76,11 +76,11 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'AIzaSyCj2UGT1lUa4dMMFQPPavemQNWyZTJkKMo',
-    appId: '1:465012186170:web:e3c03eac960b438f926903',
-    messagingSenderId: '465012186170',
-    projectId: 'mituyo-app2',
-    authDomain: 'mituyo-app2.firebaseapp.com',
-    storageBucket: 'mituyo-app2.firebasestorage.app',
+    apiKey: 'AIzaSyCXbNdoICMrrcs0a5h5ikU3REaiajr-s50',
+    appId: '1:1094062770811:web:53d74416628b79e4b1b0de',
+    messagingSenderId: '1094062770811',
+    projectId: 'pamoja--thrift',
+    authDomain: 'pamoja--thrift.firebaseapp.com',
+    storageBucket: 'pamoja--thrift.firebasestorage.app',
   );
 }

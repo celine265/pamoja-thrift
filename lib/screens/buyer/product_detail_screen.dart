@@ -24,7 +24,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   String? _selectedSize;
 
   String _formatPriceKsh(double price) => 'KSh ${price.toStringAsFixed(0)}';
-  String _formatPriceUsd(double price) => '\$${(price / AppConstants.exchangeRate).toStringAsFixed(2)}';
 
   void _addToCart() {
     if (_selectedSize == null) {
@@ -39,6 +38,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       productId: widget.product.id,
       name: widget.product.name,
       price: widget.product.price,
+      costPrice: widget.product.costPrice,
       imageUrl: widget.product.primaryImageUrl,
       selectedSize: _selectedSize!,
       sellerId: widget.product.sellerId,
@@ -138,7 +138,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   Text(widget.product.name, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Text(_formatPriceKsh(widget.product.price), style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold)),
-                  Text(_formatPriceUsd(widget.product.price), style: TextStyle(fontSize: 18, color: Colors.grey[600])),
                   const SizedBox(height: 16),
                   const Divider(),
                   const SizedBox(height: 16),

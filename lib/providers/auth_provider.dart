@@ -39,6 +39,7 @@ class AuthProvider extends ChangeNotifier {
   String? _errorMessage;
   UserRole _selectedRole = UserRole.buyer;
   UserRole _currentRole = UserRole.buyer;
+  bool _isGuest = false;
 
   User? get user => _user;
   bool get isLoading => _isLoading;
@@ -46,6 +47,7 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoggedIn => _user != null;
   UserRole get selectedRole => _selectedRole;
   UserRole get currentRole => _currentRole;
+  bool get isGuest => _isGuest;
 
   AuthProvider() {
     debugPrint('AuthProvider initialized');
@@ -58,6 +60,16 @@ class AuthProvider extends ChangeNotifier {
 
   void setSelectedRole(UserRole role) {
     _selectedRole = role;
+    notifyListeners();
+  }
+
+  void setGuestMode(bool value) {
+    _isGuest = value;
+    notifyListeners();
+  }
+
+  void clearGuestMode() {
+    _isGuest = false;
     notifyListeners();
   }
 
@@ -290,6 +302,7 @@ Future<GoogleSignInResult> signInWithGoogle() async {
     } catch (e) {
       _setError('Failed to sign out');
     }
+    _isGuest = false;
     _setLoading(false);
   }
 
@@ -326,5 +339,46 @@ Future<GoogleSignInResult> signInWithGoogle() async {
       default:
         return 'An error occurred. Please try again.';
     }
+  }
+
+  Future<void> saveAddress({
+    required String streetAddress,
+    required String city,
+    String? postalCode,
+    String? landmark,
+  }) async {
+    if (_user == null) return;
+    
+    try {
+      await _firestore.collection('users').doc(_user!.uid).update({
+        'streetAddress': streetAddress,
+        'city': city,
+        'postalCode': postalCode ?? '',
+        'landmark': landmark ?? '',
+      });
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error saving address: $e');
+    }
+  }
+
+  Future<Map<String, String?>> getAddress() async {
+    if (_user == null) return {};
+    
+    try {
+      final userDoc = await _firestore.collection('users').doc(_user!.uid).get();
+      if (userDoc.exists && userDoc.data() != null) {
+        final data = userDoc.data()!;
+        return {
+          'streetAddress': data['streetAddress'],
+          'city': data['city'],
+          'postalCode': data['postalCode'],
+          'landmark': data['landmark'],
+        };
+      }
+    } catch (e) {
+      debugPrint('Error getting address: $e');
+    }
+    return {};
   }
 }

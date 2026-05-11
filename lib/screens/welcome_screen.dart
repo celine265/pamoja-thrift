@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../models/user_model.dart';
 import '../theme/app_theme.dart';
@@ -14,19 +15,18 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
-  final AuthProvider _authProvider = AuthProvider();
-
   Future<void> _signInWithGoogle() async {
-    _authProvider.setSelectedRole(UserRole.buyer);
-    await _authProvider.signInWithGoogle();
+    context.read<AuthProvider>().setSelectedRole(UserRole.buyer);
+    await context.read<AuthProvider>().signInWithGoogle();
   }
 
   void _signUpAsSeller() {
-    _authProvider.setSelectedRole(UserRole.seller);
+    context.read<AuthProvider>().setSelectedRole(UserRole.seller);
     Navigator.push(context, MaterialPageRoute(builder: (context) => const SignupScreen()));
   }
 
   void _continueAsCustomer() {
+    context.read<AuthProvider>().setGuestMode(true);
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (context) => const BuyerMainScreen()),
@@ -46,7 +46,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 60),
-                const Icon(Icons.shopping_bag, size: 100, color: AppColors.primary),
+                Image.asset('assets/logos/2.png', width: 160, height: 160, fit: BoxFit.contain),
                 const SizedBox(height: 24),
                 Text(
                   'Welcome to PAMOJA THRIFT',

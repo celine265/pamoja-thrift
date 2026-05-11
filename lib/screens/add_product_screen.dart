@@ -24,6 +24,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
+  final _costPriceController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _stockController = TextEditingController();
   final StorageService _storageService = StorageService();
@@ -55,6 +56,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     if (widget.product != null) {
       _nameController.text = widget.product!.name;
       _priceController.text = widget.product!.price.toString();
+      _costPriceController.text = widget.product!.costPrice.toString();
       _descriptionController.text = widget.product!.description ?? '';
       _stockController.text = widget.product!.stock.toString();
       _selectedCategory = widget.product!.category;
@@ -79,6 +81,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
     _stockController.removeListener(_onStockChanged);
     _nameController.dispose();
     _priceController.dispose();
+    _costPriceController.dispose();
     _descriptionController.dispose();
     _stockController.dispose();
     super.dispose();
@@ -86,7 +89,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   int get _totalImageCount => _selectedImages.length + _existingImageUrls.length;
 
-  TextEditingController? get _buyingPriceController => null;
+  TextEditingController get _buyingPriceController => _costPriceController;
 
   Future<File> _copyToPermanentDirectory(File sourceFile) async {
     final directory = await getApplicationDocumentsDirectory();
@@ -224,6 +227,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         id: productId,
         name: productName,
         price: double.parse(_priceController.text.trim()),
+        costPrice: double.parse(_costPriceController.text.trim()),
         imageUrls: imageUrls,
         thumbnailUrls: thumbnailUrls,
         category: _selectedCategory,
