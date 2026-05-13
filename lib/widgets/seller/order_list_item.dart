@@ -6,11 +6,13 @@ import '../../theme/app_theme.dart';
 class OrderListItem extends StatelessWidget {
   final OrderModel order;
   final VoidCallback? onTap;
+  final Function(OrderStatus)? onStatusUpdate;
 
   const OrderListItem({
     super.key,
     required this.order,
     this.onTap,
+    this.onStatusUpdate,
   });
 
   @override
@@ -78,6 +80,8 @@ class OrderListItem extends StatelessWidget {
                     color: AppColors.textSecondary,
                   ),
                 ),
+                const SizedBox(height: 4),
+                _buildMoreMenu(context),
               ],
             ),
           ],
@@ -160,7 +164,9 @@ class OrderListItem extends StatelessWidget {
     final diff = now.difference(date);
 
     if (diff.inDays == 0) {
-      return 'Today';
+      final hour = date.hour.toString().padLeft(2, '0');
+      final minute = date.minute.toString().padLeft(2, '0');
+      return '$hour:$minute';
     } else if (diff.inDays == 1) {
       return 'Yesterday';
     } else if (diff.inDays < 7) {
@@ -168,6 +174,81 @@ class OrderListItem extends StatelessWidget {
     } else {
       return '${date.day}/${date.month}';
     }
+  }
+
+  Widget _buildMoreMenu(BuildContext context) {
+    return GestureDetector(
+      onTap: () => _showStatusMenu(context),
+      child: const Icon(
+        Icons.more_vert,
+        size: 20,
+        color: AppColors.textSecondary,
+      ),
+    );
+  }
+
+  void _showStatusMenu(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Update Order Status',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 16),
+            if (order.status != OrderStatus.delivered)
+              ListTile(
+                leading: const Icon(Icons.check_circle, color: AppColors.success),
+                title: const Text('Mark as Delivered'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _updateStatus(context, OrderStatus.delivered);
+                },
+              ),
+            if (order.status != OrderStatus.cancelled)
+              ListTile(
+                leading: const Icon(Icons.cancel, color: AppColors.error),
+                title: const Text('Cancelled by Buyer'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _updateStatus(context, OrderStatus.cancelled);
+                },
+              ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _updateStatus(BuildContext context, OrderStatus newStatus) async {
+    if (onStatusUpdate != null) {
+      onStatusUpdate!(newStatus);
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Order marked as ${newStatus.name}'),
+        backgroundColor: AppColors.primary,
+      ),
+    );
   }
 
   void _showOrderDetails(BuildContext context) {

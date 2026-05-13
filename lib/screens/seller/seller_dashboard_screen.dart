@@ -127,6 +127,22 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 children: [
                   _buildTimeFilters(provider),
                   _buildSummaryCards(provider),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, AppSpacing.sm),
+                    child: Row(
+                      children: [
+                        Text(
+                          'Orders',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${provider.filteredOrders.length} orders',
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
                   _buildStatusFilters(provider),
                   _buildOrdersList(provider),
                   const SizedBox(height: 120),
@@ -235,7 +251,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             child: _buildStyledCard(
               label: 'Total Sales',
               value: 'KSh ${provider.totalSales.toStringAsFixed(0)}',
-              color: AppColors.primary,
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -243,7 +258,6 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             child: _buildStyledCard(
               label: 'Gross Profit',
               value: 'KSh ${provider.grossProfit.toStringAsFixed(0)}',
-              color: AppColors.success,
             ),
           ),
         ],
@@ -254,24 +268,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
   Widget _buildStyledCard({
     required String label,
     required String value,
-    required Color color,
   }) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            color.withValues(alpha: 0.1),
-            color.withValues(alpha: 0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Colors.grey[200],
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: color.withValues(alpha: 0.2),
-          width: 1,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -279,10 +281,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: color,
+              color: AppColors.primary,
             ),
           ),
           const SizedBox(height: 6),
@@ -291,10 +293,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w800,
-                color: color,
+                color: AppColors.primary,
                 height: 1.1,
               ),
             ),
@@ -386,6 +388,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   ),
                 ),
               );
+            },
+            onStatusUpdate: (newStatus) {
+              provider.updateOrderStatus(order.orderId, newStatus);
             },
           );
         },

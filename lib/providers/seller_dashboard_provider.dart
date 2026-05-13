@@ -250,6 +250,39 @@ class SellerDashboardProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> updateOrderStatus(String orderId, OrderStatus newStatus) async {
+    try {
+      await _orderService.updateOrderStatus(orderId, newStatus);
+      final index = _orders.indexWhere((o) => o.orderId == orderId);
+      if (index != -1) {
+        final old = _orders[index];
+        _orders[index] = OrderModel(
+          orderId: old.orderId,
+          buyerId: old.buyerId,
+          buyerName: old.buyerName,
+          buyerPhone: old.buyerPhone,
+          buyerEmail: old.buyerEmail,
+          buyerAddress: old.buyerAddress,
+          sellerId: old.sellerId,
+          sellerName: old.sellerName,
+          productId: old.productId,
+          productName: old.productName,
+          productImage: old.productImage,
+          quantity: old.quantity,
+          size: old.size,
+          totalPrice: old.totalPrice,
+          costPrice: old.costPrice,
+          status: newStatus,
+          createdAt: old.createdAt,
+        );
+        notifyListeners();
+      }
+    } catch (e) {
+      _error = e.toString();
+      notifyListeners();
+    }
+  }
+
   // ================= FILTER LOGIC =================
 
   List<OrderModel> _applyFilters(List<OrderModel> orders) {

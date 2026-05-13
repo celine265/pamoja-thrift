@@ -23,7 +23,14 @@ class CategoriesTab extends StatelessWidget {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories')),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF00695C),
+        foregroundColor: Colors.white,
+        title: const Text(
+          'Categories',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: GridView.builder(
         padding: const EdgeInsets.all(16),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -67,13 +74,13 @@ class _CategoryCard extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
-              child: Icon(icon, size: 48, color: AppColors.primary),
+              decoration: BoxDecoration(color: const Color(0xFF00695C).withValues(alpha: 0.1), shape: BoxShape.circle),
+              child: Icon(icon, size: 48, color: const Color(0xFF00695C)),
             ),
             const SizedBox(height: 12),
-            Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
             const SizedBox(height: 4),
-            Text('Shop now', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+            Text('Shop now', style: TextStyle(color: Colors.grey[600], fontSize: 13)),
           ],
         ),
       ),
@@ -183,7 +190,14 @@ class _CategoryProductsScreenState extends State<_CategoryProductsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.category)),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF00695C),
+        foregroundColor: Colors.white,
+        title: Text(
+          widget.category,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+      ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _products.isEmpty
@@ -259,14 +273,19 @@ class _CategoryProductCard extends StatelessWidget {
                   children: [
                     Text(
                       product.name,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'KSh ${product.price.toStringAsFixed(0)}',
-                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(color: Color(0xFF00695C), fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Sizes: ${product.sizes.join(", ")}',
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12, fontWeight: FontWeight.w500),
                     ),
                     const Spacer(),
                     SizedBox(
@@ -275,7 +294,7 @@ class _CategoryProductCard extends StatelessWidget {
                       child: ElevatedButton.icon(
                         onPressed: onAddToCart,
                         icon: const Icon(Icons.add_shopping_cart, size: 14),
-                        label: const Text('Add to Cart', style: TextStyle(fontSize: 11)),
+                        label: const Text('Add to Cart', style: TextStyle(fontSize: 12)),
                         style: ElevatedButton.styleFrom(padding: EdgeInsets.zero),
                       ),
                     ),

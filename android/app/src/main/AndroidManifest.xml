@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     
     <application
-        android:label="mituyo_app2"
+        android:label="Pamoja Thrift"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

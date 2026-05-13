@@ -265,7 +265,15 @@ class _AddProductScreenState extends State<AddProductScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.product != null ? 'Edit Product' : 'Add Product'), centerTitle: true),
+      appBar: AppBar(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        title: Text(
+          widget.product != null ? 'Edit Product' : 'Add Product',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+      ),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -363,26 +371,45 @@ class _AddProductScreenState extends State<AddProductScreen> {
               const SizedBox(height: 16),
               CustomTextField(controller: _descriptionController, label: 'Description', maxLines: 4),
               const SizedBox(height: 16),
-              Text('Available Sizes', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 17, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
+              Text(
+                'Available Sizes',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[800],
+                ),
+              ),
+              const SizedBox(height: 10),
               Wrap(
-                spacing: 8,
+                spacing: 10,
+                runSpacing: 10,
                 children: _allSizes.map((size) {
                   final isSelected = _selectedSizes.contains(size);
-                  return FilterChip(
-                    label: Text(size),
-                    selected: isSelected,
-                    onSelected: (selected) {
+                  return GestureDetector(
+                    onTap: () {
                       setState(() {
-                        if (selected) {
-                          _selectedSizes.add(size);
-                        } else {
+                        if (isSelected) {
                           _selectedSizes.remove(size);
+                        } else {
+                          _selectedSizes.add(size);
                         }
                       });
                     },
-                    selectedColor: AppColors.primary.withValues(alpha: 0.2),
-                    checkmarkColor: AppColors.primary,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isSelected ? const Color(0xFF00695C) : Colors.grey[200],
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        size,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected ? Colors.white : Colors.grey[700],
+                        ),
+                      ),
+                    ),
                   );
                 }).toList(),
               ),

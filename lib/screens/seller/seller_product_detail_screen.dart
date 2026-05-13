@@ -89,7 +89,9 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Product Details'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        title: const Text('Product Details', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
             icon: const Icon(Icons.edit),
@@ -128,7 +130,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                   Row(
                     children: [
                       Chip(
-                        label: Text(product.category),
+                        label: Text(product.category, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                         backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                       ),
                       const SizedBox(width: 8),
@@ -176,13 +178,14 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                   // Sizes
                   const Text(
                     'Available Sizes',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
                   ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
+                    runSpacing: 8,
                     children: product.sizes.map((size) {
-                      return Chip(label: Text(size));
+                      return Chip(label: Text(size, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)));
                     }).toList(),
                   ),
                   const SizedBox(height: 16),
