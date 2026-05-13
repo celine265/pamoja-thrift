@@ -63,10 +63,12 @@ class _SellerProductsTabState extends State<SellerProductsTab> {
 
   void _navigateToAddProduct() async {
     await Navigator.push(context, MaterialPageRoute(builder: (context) => const AddProductScreen()));
+    _loadProducts();
   }
 
   void _navigateToEditProduct(ProductModel product) async {
     await Navigator.push(context, MaterialPageRoute(builder: (context) => AddProductScreen(product: product)));
+    _loadProducts();
   }
 
   void _deleteProduct(ProductModel product) async {

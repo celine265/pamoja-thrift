@@ -46,7 +46,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 60),
-                Image.asset('assets/logos/2.png', width: 160, height: 160, fit: BoxFit.contain),
+                Image.asset('assets/logo/3.png', width: 160, height: 160, fit: BoxFit.contain),
                 const SizedBox(height: 24),
                 Text(
                   'Welcome to PAMOJA THRIFT',

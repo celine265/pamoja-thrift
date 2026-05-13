@@ -83,6 +83,14 @@ class SellerDashboardProvider extends ChangeNotifier {
     });
   }
 
+  double get costOfGoods {
+    final validOrders = filteredOrders.where(
+      (o) => o.status == OrderStatus.pending || o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered,
+    );
+
+    return validOrders.fold(0.0, (total, o) => total + (o.costPrice * o.quantity));
+  }
+
   // ================= WALLET =================
 
   // Only DELIVERED orders can be withdrawn
@@ -307,7 +315,7 @@ class SellerDashboardProvider extends ChangeNotifier {
       switch (_statusFilter) {
         case StatusFilter.completed:
           filtered = filtered
-              .where((o) => o.status == OrderStatus.confirmed || o.status == OrderStatus.delivered)
+              .where((o) => o.status == OrderStatus.delivered)
               .toList();
 
         case StatusFilter.pending:

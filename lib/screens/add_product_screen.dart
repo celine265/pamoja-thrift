@@ -329,11 +329,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
               const SizedBox(height: 16),
               CustomTextField(
                 controller: _buyingPriceController,
-                label: 'Buying Price (KSh)',
+                label: 'Buying Price (KSh) *',
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: (value) {
-                  if (value == null || value.isEmpty) return 'Please enter buying price';
-                  if (double.tryParse(value) == null) return 'Please enter a valid number';
+                  if (value == null || value.isEmpty) return 'Please enter buying price (required for profit tracking)';
+                  final cost = double.tryParse(value);
+                  if (cost == null) return 'Please enter a valid number';
+                  if (cost <= 0) return 'Buying price must be greater than 0';
                   return null;
                 },
               ),
@@ -345,6 +347,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 validator: (value) {
                   if (value == null || value.isEmpty) return 'Please enter price';
                   if (double.tryParse(value) == null) return 'Please enter a valid number';
+                  final sellingPrice = double.tryParse(value) ?? 0;
+                  final buyingPrice = double.tryParse(_costPriceController.text.trim()) ?? 0;
+                  if (buyingPrice > 0 && sellingPrice <= buyingPrice) {
+                    return 'Selling price must be higher than buying price';
+                  }
                   return null;
                 },
               ),

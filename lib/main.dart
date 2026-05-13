@@ -120,10 +120,7 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _navigateToHome() async {
     await Future.delayed(const Duration(milliseconds: 2000));
     if (mounted) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const AuthGate()),
-      );
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AuthGate()));
     }
   }
 
@@ -135,21 +132,11 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(
-              'assets/logos/2.png',
-              width: 200,
-              height: 200,
-              fit: BoxFit.contain,
-            ),
+            Image.asset('assets/logo/3.png', width: 200, height: 200, fit: BoxFit.contain),
             const SizedBox(height: 32),
             const Text(
               'PAMOJA THRIFT',
-              style: TextStyle(
-                color: AppColors.primary,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 2,
-              ),
+              style: TextStyle(color: AppColors.primary, fontSize: 28, fontWeight: FontWeight.bold, letterSpacing: 2),
             ),
             const SizedBox(height: 16),
             Padding(

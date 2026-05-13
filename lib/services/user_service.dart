@@ -38,4 +38,11 @@ class UserService {
       SetOptions(merge: true),
     );
   }
+
+  Future<void> updateUserField(String uid, String field, String value) async {
+    await _firestore.collection('users').doc(uid).set(
+      {field: value},
+      SetOptions(merge: true),
+    );
+  }
 }

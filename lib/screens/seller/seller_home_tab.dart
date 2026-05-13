@@ -59,12 +59,6 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
     }
   }
 
-  String _getFirstName(String name) {
-    if (name.isEmpty) return 'Seller';
-    final parts = name.trim().split(' ');
-    return parts.isNotEmpty ? parts[0] : 'Seller';
-  }
-
   void _navigateToAddProduct() async {
     await Navigator.push(context, MaterialPageRoute(builder: (context) => const AddProductScreen()));
     _loadData();
@@ -116,9 +110,14 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
       );
     }
 
-    final firstName = _sellerProfile != null ? _getFirstName(_sellerProfile!.name) : 'Seller';
-
     return Scaffold(
+      appBar: AppBar(
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        title: const Text('My Items', style: TextStyle(fontWeight: FontWeight.bold)),
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+      ),
       body: RefreshIndicator(
         onRefresh: _loadData,
         child: SingleChildScrollView(
@@ -126,30 +125,13 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Welcome $firstName',
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              if (_sellerProfile?.shopName != null && _sellerProfile!.shopName.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  _sellerProfile!.shopName,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: Colors.grey[600],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 24),
-              
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   onPressed: _navigateToAddProduct,
                   icon: const Icon(Icons.add, size: 28),
                   label: const Text(
-                    'ADD ITEM',
+                    'Add Item',
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
@@ -269,7 +251,7 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                         product.name,
                         style: const TextStyle(
                           fontWeight: FontWeight.w600,
-                          fontSize: 15,
+                          fontSize: 18,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -299,6 +281,7 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
                     fontWeight: FontWeight.bold,
+                    fontSize: 18,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -350,14 +333,14 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
 
   Widget _buildChip(String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: Colors.grey[200],
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         label,
-        style: const TextStyle(fontSize: 11),
+        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
       ),
     );
   }

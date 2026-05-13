@@ -6,6 +6,8 @@ enum UserRole { buyer, seller }
 class UserModel {
   final String uid;
   final String email;
+  final String? name;
+  final String? phone;
   final UserRole role;
   final DateTime createdAt;
   final String? profileImageUrl;
@@ -17,6 +19,8 @@ class UserModel {
   UserModel({
     required this.uid,
     required this.email,
+    this.name,
+    this.phone,
     required this.role,
     required this.createdAt,
     this.profileImageUrl,
@@ -50,6 +54,8 @@ class UserModel {
     return UserModel(
       uid: data['uid'] ?? '',
       email: data['email'] ?? '',
+      name: data['name'],
+      phone: data['phone'],
       role: data['role'] == 'seller' ? UserRole.seller : UserRole.buyer,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       profileImageUrl: data['profileImageUrl'],
@@ -64,6 +70,8 @@ class UserModel {
     return {
       'uid': uid,
       'email': email,
+      'name': name,
+      'phone': phone,
       'role': role == UserRole.seller ? 'seller' : 'buyer',
       'createdAt': Timestamp.fromDate(createdAt),
       'profileImageUrl': profileImageUrl,

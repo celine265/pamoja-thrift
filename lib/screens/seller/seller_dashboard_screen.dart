@@ -256,8 +256,9 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: _buildStyledCard(
-              label: 'Gross Profit',
+              label: 'Net Profit',
               value: 'KSh ${provider.grossProfit.toStringAsFixed(0)}',
+              valueColor: AppColors.success,
             ),
           ),
         ],
@@ -265,9 +266,12 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
     );
   }
 
+  
+
   Widget _buildStyledCard({
     required String label,
     required String value,
+    Color? valueColor,
   }) {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -282,7 +286,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           Text(
             label,
             style: const TextStyle(
-              fontSize: 14,
+              fontSize: 18,
               fontWeight: FontWeight.w600,
               color: AppColors.primary,
             ),
@@ -293,10 +297,10 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: const TextStyle(
-                fontSize: 28,
+              style: TextStyle(
+                fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.primary,
+                color: valueColor ?? AppColors.primary,
                 height: 1.1,
               ),
             ),
@@ -324,7 +328,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                 backgroundColor: AppColors.surface,
                 selectedColor: _getStatusFilterColor(filter).withValues(alpha: 0.15),
                 labelStyle: TextStyle(
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: isSelected 
                       ? _getStatusFilterColor(filter) 
@@ -450,7 +454,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
       case StatusFilter.all:
         return 'All';
       case StatusFilter.completed:
-        return 'Completed';
+        return 'Delivered';
       case StatusFilter.pending:
         return 'Pending';
       case StatusFilter.cancelled:

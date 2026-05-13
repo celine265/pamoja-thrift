@@ -206,6 +206,14 @@ class _ProfileTabState extends State<ProfileTab> {
     }
   }
 
+  void _showSettingsSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => const _SettingsBottomSheet(),
+    );
+  }
+
   Future<void> _pickAndUploadImage() async {
     final authProvider = context.read<AuthProvider>();
     final uid = authProvider.user?.uid;
@@ -375,7 +383,7 @@ class _ProfileTabState extends State<ProfileTab> {
             leading: const Icon(Icons.settings_outlined),
             title: const Text('Settings'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
+            onTap: () => _showSettingsSheet(),
           ),
           ListTile(
             leading: const Icon(Icons.help_outline),
@@ -419,6 +427,159 @@ class _ProfileTabState extends State<ProfileTab> {
               }
             },
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsBottomSheet extends StatefulWidget {
+  const _SettingsBottomSheet();
+
+  @override
+  State<_SettingsBottomSheet> createState() => _SettingsBottomSheetState();
+}
+
+class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
+  final UserService _userService = UserService();
+  late final AuthProvider _authProvider;
+  
+  bool _isLoading = false;
+  String? _userName;
+  String? _userEmail;
+  String? _userPhone;
+
+  @override
+  void initState() {
+    super.initState();
+    _authProvider = context.read<AuthProvider>();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final uid = _authProvider.user?.uid;
+    if (uid == null) return;
+    
+    final user = await _userService.getUser(uid);
+    if (mounted && user != null) {
+      setState(() {
+        _userName = user.name;
+        _userEmail = user.email;
+        _userPhone = user.phone;
+      });
+    }
+  }
+
+  Future<void> _updateName() async {
+    final controller = TextEditingController(text: _userName);
+    final newName = await _showEditDialog('Update Name', 'Name', controller);
+    if (newName != null && newName.isNotEmpty) {
+      await _updateUserField('name', newName);
+    }
+  }
+
+  Future<void> _updatePhone() async {
+    final controller = TextEditingController(text: _userPhone);
+    final newPhone = await _showEditDialog('Update Phone', 'Phone', controller);
+    if (newPhone != null && newPhone.isNotEmpty) {
+      await _updateUserField('phone', newPhone);
+    }
+  }
+
+  Future<String?> _showEditDialog(String title, String label, TextEditingController controller) async {
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(labelText: label),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(context, controller.text), child: const Text('Save')),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _updateUserField(String field, String value) async {
+    setState(() => _isLoading = true);
+    final uid = _authProvider.user?.uid;
+    if (uid == null) return;
+
+    try {
+      await _userService.updateUserField(uid, field, value);
+      if (mounted) {
+        setState(() {
+          if (field == 'name') _userName = value;
+          if (field == 'phone') _userPhone = value;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Updated successfully')));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to update: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text('Settings', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          ListTile(
+            leading: const Icon(Icons.person_outline),
+            title: const Text('Name'),
+            subtitle: Text(_userName ?? 'Not set'),
+            trailing: const Icon(Icons.edit),
+            onTap: _isLoading ? null : _updateName,
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.email_outlined),
+            title: const Text('Email'),
+            subtitle: Text(_userEmail ?? 'Not set'),
+            trailing: const Icon(Icons.lock_outline),
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Email cannot be changed')),
+              );
+            },
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.phone_outlined),
+            title: const Text('Phone'),
+            subtitle: Text(_userPhone ?? 'Not set'),
+            trailing: const Icon(Icons.edit),
+            onTap: _isLoading ? null : _updatePhone,
+          ),
+          const SizedBox(height: 16),
+          if (_isLoading) const Center(child: CircularProgressIndicator()),
         ],
       ),
     );
