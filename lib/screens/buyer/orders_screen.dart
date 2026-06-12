@@ -27,17 +27,62 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   Future<void> _loadOrders() async {
     final authProvider = context.read<AuthProvider>();
+    final user = authProvider.user;
+    print('OrdersScreen: user = ${user?.uid}, email = ${user?.email}');
     final buyerId = authProvider.user?.uid;
-    if (buyerId == null) return;
+    if (buyerId == null) {
+      print('OrdersScreen: buyerId is null, returning early');
+      setState(() => _isLoading = false);
+      return;
+    }
 
     try {
+      print('OrdersScreen: loading orders for $buyerId');
       final orders = await _orderService.getBuyerOrders(buyerId);
+      print('OrdersScreen: loaded ${orders.length} orders');
       setState(() {
         _orders = orders;
         _isLoading = false;
       });
     } catch (e) {
+      print('OrdersScreen: error loading orders: $e');
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _confirmCancel(OrderModel order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cancel Order'),
+        content: Text('Are you sure you want to cancel "${order.productName}"?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Yes, Cancel'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await _orderService.cancelOrder(order.orderId);
+        await _loadOrders();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Order cancelled'), backgroundColor: Colors.green),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Failed to cancel order'), backgroundColor: Colors.red),
+          );
+        }
+      }
     }
   }
 
@@ -126,17 +171,31 @@ class _OrdersScreenState extends State<OrdersScreen> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text('Total:', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                                      Text('KSh ${order.totalPrice.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primary)),
-                                      Text('\$${(order.totalPrice / AppConstants.exchangeRate).toStringAsFixed(2)}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                      Text('KSh ${NumberFormat('#,##0').format(order.totalPrice)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.primary)),
+                                      Text('\$${NumberFormat('#,##0.00').format(order.totalPrice / AppConstants.exchangeRate)}', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
                                     ],
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: _getStatusColor(order.status).withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    child: Text(order.statusDisplay, style: TextStyle(color: _getStatusColor(order.status), fontWeight: FontWeight.bold, fontSize: 12)),
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _getStatusColor(order.status).withValues(alpha: 0.1),
+                                          borderRadius: BorderRadius.circular(16),
+                                        ),
+                                        child: Text(order.statusDisplay, style: TextStyle(color: _getStatusColor(order.status), fontWeight: FontWeight.bold, fontSize: 12)),
+                                      ),
+                                      if (order.status == OrderStatus.pending) ...[
+                                        const SizedBox(height: 8),
+                                        TextButton.icon(
+                                          onPressed: () => _confirmCancel(order),
+                                          icon: const Icon(Icons.cancel_outlined, size: 16),
+                                          label: const Text('Cancel Order', style: TextStyle(fontSize: 12)),
+                                          style: TextButton.styleFrom(foregroundColor: Colors.red, padding: EdgeInsets.zero),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ],
                               ),

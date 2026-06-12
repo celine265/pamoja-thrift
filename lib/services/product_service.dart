@@ -8,31 +8,33 @@ class ProductService {
 
   CollectionReference<Map<String, dynamic>> get _products => _firestore.collection('products');
 
+  Future<List<ProductModel>> getProductsBySeller(String sellerId) async {
+    final snapshot = await _products
+        .where('sellerId', isEqualTo: sellerId)
+        .orderBy('createdAt', descending: true)
+        .get();
+    return snapshot.docs.map((doc) => ProductModel.fromFirestore(doc.data(), doc.id)).toList();
+  }
+
   Future<List<ProductModel>> getAllProducts() async {
     final snapshot = await _products.get();
-    return snapshot.docs.map((doc) => ProductModel.fromFirestore(doc.data(), doc.id)).toList();
-  }
 
-  Future<List<ProductModel>> getProductsBySeller(String sellerId) async {
-    final snapshot = await _products.where('sellerId', isEqualTo: sellerId).get();
-    return snapshot.docs.map((doc) => ProductModel.fromFirestore(doc.data(), doc.id)).toList();
-  }
+    log("🔥 PRODUCTS FOUND: ${snapshot.docs.length}");
 
-  Future<ProductModel?> getProduct(String productId) async {
-    final doc = await _products.doc(productId).get();
-    if (doc.exists) {
-      return ProductModel.fromFirestore(doc.data()!, doc.id);
+    for (var doc in snapshot.docs) {
+      log("📦 DOC: ${doc.data()}");
     }
-    return null;
+
+    return snapshot.docs.map((doc) => ProductModel.fromFirestore(doc.data(), doc.id)).toList();
   }
 
   Future<String> addProduct(ProductModel product) async {
-    final docRef = await _products.add(product.toFirestore());
+    await _products.doc(product.id).set(product.toFirestore());
 
-    log("✅ Product added with ID: ${docRef.id}");
+    log("✅ Product added with ID: ${product.id}");
     log("📦 Product data: ${product.toFirestore()}");
 
-    return docRef.id;
+    return product.id;
   }
 
   Future<void> updateProduct(String productId, ProductModel product) async {
@@ -79,4 +81,6 @@ class ProductService {
     }
     return false;
   }
+
+  Future getProduct(String productId) async {}
 }

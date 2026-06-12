@@ -22,12 +22,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
   bool _isDeleting = false;
 
   Future<void> _editProduct() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => AddProductScreen(product: widget.product),
-      ),
-    );
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => AddProductScreen(product: widget.product)));
     if (mounted) {
       Navigator.pop(context);
     }
@@ -40,10 +35,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
         title: const Text('Delete Product'),
         content: Text('Are you sure you want to delete "${widget.product.name}"? This action cannot be undone.'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
@@ -60,21 +52,17 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
     try {
       // Delete product from Firestore
       await _productService.deleteProduct(widget.product.id);
-      
+
       // Delete images from Firebase Storage
       await _storageService.deleteProductImages(widget.product.id);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Product deleted successfully')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Product deleted successfully')));
         Navigator.pop(context);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to delete product: $e')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to delete product: $e')));
       }
     } finally {
       if (mounted) {
@@ -93,11 +81,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
         foregroundColor: Colors.white,
         title: const Text('Product Details', style: TextStyle(fontWeight: FontWeight.bold)),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.edit),
-            onPressed: _editProduct,
-            tooltip: 'Edit Product',
-          ),
+          IconButton(icon: const Icon(Icons.edit), onPressed: _editProduct, tooltip: 'Edit Product'),
           IconButton(
             icon: _isDeleting
                 ? const SizedBox(
@@ -116,10 +100,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Image Carousel
-            ImageCarousel(
-              imageUrls: product.imageUrls,
-              height: 350,
-            ),
+            ImageCarousel(imageUrls: product.imageUrls, height: 350),
 
             Padding(
               padding: const EdgeInsets.all(16),
@@ -130,7 +111,10 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                   Row(
                     children: [
                       Chip(
-                        label: Text(product.category, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                        label: Text(
+                          product.category,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                        ),
                         backgroundColor: AppColors.primary.withValues(alpha: 0.1),
                       ),
                       const SizedBox(width: 8),
@@ -152,19 +136,16 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                   // Product name
                   Text(
                     product.name,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
 
                   // Price
                   Text(
                     'KSh ${product.price.toStringAsFixed(0)}',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.headlineMedium?.copyWith(color: AppColors.primary, fontWeight: FontWeight.bold),
                   ),
                   Text(
                     '\$${(product.price / AppConstants.exchangeRate).toStringAsFixed(2)}',
@@ -176,16 +157,15 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                   const SizedBox(height: 16),
 
                   // Sizes
-                  const Text(
-                    'Available Sizes',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-                  ),
+                  const Text('Available Sizes', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: product.sizes.map((size) {
-                      return Chip(label: Text(size, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)));
+                      return Chip(
+                        label: Text(size, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      );
                     }).toList(),
                   ),
                   const SizedBox(height: 16),
@@ -193,10 +173,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                   // Condition
                   Row(
                     children: [
-                      const Text(
-                        'Condition: ',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                      const Text('Condition: ', style: TextStyle(fontWeight: FontWeight.bold)),
                       Text(product.condition),
                     ],
                   ),
@@ -206,15 +183,9 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                   if (product.description != null && product.description!.isNotEmpty) ...[
                     const Divider(),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Description',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                    ),
+                    const Text('Description', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     const SizedBox(height: 8),
-                    Text(
-                      product.description!,
-                      style: TextStyle(color: Colors.grey[700], height: 1.5),
-                    ),
+                    Text(product.description!, style: TextStyle(color: Colors.grey[700], height: 1.5)),
                   ],
 
                   const SizedBox(height: 24),
@@ -239,10 +210,7 @@ class _SellerProductDetailScreenState extends State<SellerProductDetailScreen> {
                     child: OutlinedButton.icon(
                       onPressed: _isDeleting ? null : _deleteProduct,
                       icon: const Icon(Icons.delete, color: Colors.red),
-                      label: Text(
-                        'Delete Product',
-                        style: TextStyle(color: Colors.red[700]),
-                      ),
+                      label: Text('Delete Product', style: TextStyle(color: Colors.red[700])),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.red,
                         side: BorderSide(color: Colors.red[700]!),

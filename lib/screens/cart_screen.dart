@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart' as auth;
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:intl/intl.dart';
 import '../providers/cart_provider.dart';
 import '../models/cart_model.dart';
 import '../models/order_model.dart';
@@ -127,9 +128,7 @@ class _CartScreenState extends State<CartScreen> {
                 body: 'This is a test notification from the buyer!',
               );
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Test notification sent!')),
-                );
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Test notification sent!')));
               }
             },
           ),
@@ -437,19 +436,19 @@ class _CartScreenState extends State<CartScreen> {
       if (paymentStatus == PaymentStatus.success) {
         if (!mounted) return;
         _closeAllDialogs();
-        
+
         await NotificationService.showPaymentNotification(
           id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
           title: 'Payment Successful!',
-          body: 'KES ${cartProvider.total.toInt()} has been paid successfully.',
+          body: 'KES ${NumberFormat('#,##0').format(cartProvider.total.toInt())} has been paid successfully.',
           orderId: _currentCheckoutId,
         );
-        
+
         await showDialog(
           context: context,
           builder: (dialogContext) => AlertDialog(
             title: const Text('Payment Successful'),
-            content: Text('KES ${cartProvider.total.toInt()} has been paid successfully.'),
+            content: Text('KES ${NumberFormat('#,##0').format(cartProvider.total.toInt())} has been paid successfully.'),
             actions: [ElevatedButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('OK'))],
           ),
         );
@@ -563,14 +562,14 @@ class _CartScreenState extends State<CartScreen> {
     _isProcessingPayment = false;
 
     final authProvider = context.read<AuthProvider>();
-    
+
     if (authProvider.user == null) {
       throw Exception('User not logged in');
     }
-    
+
     final userDoc = await FirebaseFirestore.instance.collection('users').doc(authProvider.user!.uid).get();
     final userData = userDoc.data() ?? {};
-    
+
     if (userData.isEmpty) {
       throw Exception('User profile not found. Please complete your profile.');
     }
@@ -612,7 +611,7 @@ class _CartScreenState extends State<CartScreen> {
       );
 
       final orderDocId = await _orderService.createOrder(order);
-      
+
       await NotificationService.showOrderNotification(
         id: DateTime.now().millisecondsSinceEpoch.remainder(2147483647),
         title: 'New Order!',

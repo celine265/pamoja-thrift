@@ -37,12 +37,16 @@ class ChatService {
   Stream<List<ConversationModel>> getConversationsStream(String userId) {
     return _conversations
         .where('participantIds', arrayContains: userId)
-        .orderBy('lastMessageTime', descending: true)
         .snapshots()
         .map((snapshot) {
-          return snapshot.docs.map((doc) {
+          final conversations = snapshot.docs.map((doc) {
             return ConversationModel.fromFirestore(doc.data() as Map<String, dynamic>, doc.id);
           }).toList();
+          conversations.sort((a, b) {
+            if (a.lastMessageTime == null || b.lastMessageTime == null) return 0;
+            return b.lastMessageTime!.compareTo(a.lastMessageTime!);
+          });
+          return conversations;
         });
   }
 
@@ -62,14 +66,17 @@ class ChatService {
     try {
       final convoRef = _conversations.doc(conversationId);
 
-      // Ensure conversation exists / updated
-      await convoRef.set({
+      final recipientId = (senderId == buyerId) ? sellerId : buyerId;
+
+      final Map<String, dynamic> convoData = {
         'participantIds': [buyerId, sellerId],
         'participantNames': [buyerName, sellerName],
         'lastMessage': text,
         'lastMessageTime': FieldValue.serverTimestamp(),
-        'unreadCount': 0,
-      }, SetOptions(merge: true));
+        'unreadCounts.$recipientId': FieldValue.increment(1),
+        'isRead.$recipientId': false,
+      };
+      await convoRef.set(convoData, SetOptions(merge: true));
 
       // Add message (ONLY necessary fields)
       await _messages.add({
@@ -79,6 +86,7 @@ class ChatService {
         'text': text,
         'timestamp': FieldValue.serverTimestamp(),
         'read': false,
+        'participantIds': [buyerId, sellerId],
       });
 
 // Notification
@@ -91,6 +99,34 @@ class ChatService {
     } catch (e) {
       debugPrint('Send message error: $e');
       rethrow;
+    }
+  }
+
+  Future<void> markConversationAsRead(String conversationId, String currentUserId) async {
+    try {
+      final unreadSnapshot = await _messages
+          .where('conversationId', isEqualTo: conversationId)
+          .where('read', isEqualTo: false)
+          .get();
+
+      final unreadFromOthers = unreadSnapshot.docs
+          .where((doc) => (doc.data() as Map)['senderId'] != currentUserId)
+          .toList();
+
+      if (unreadFromOthers.isEmpty) return;
+
+      final batch = _firestore.batch();
+      for (final doc in unreadFromOthers) {
+        batch.update(doc.reference, {'read': true});
+      }
+      await batch.commit();
+
+      await _conversations.doc(conversationId).update({
+        'unreadCounts.$currentUserId': 0,
+        'isRead.$currentUserId': true,
+      });
+    } catch (e) {
+      debugPrint('Mark as read error: $e');
     }
   }
 
@@ -140,7 +176,8 @@ Future<void> deleteMessage(String messageId) async {
       participantNames: [buyerName, sellerName],
       lastMessage: '',
       lastMessageTime: DateTime.now(),
-      unreadCount: 0,
+      unreadCounts: {buyerId: 0, sellerId: 0},
+      isRead: {buyerId: true, sellerId: true},
       productId: productId,
       productName: productName,
     );

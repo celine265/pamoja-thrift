@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import '../../models/product_model.dart';
 import '../../models/cart_model.dart';
 import '../../services/product_service.dart';
@@ -279,7 +280,7 @@ class _CategoryProductCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'KSh ${product.price.toStringAsFixed(0)}',
+                      'KSh ${NumberFormat('#,##0').format(product.price)}',
                       style: const TextStyle(color: Color(0xFF00695C), fontWeight: FontWeight.bold, fontSize: 16),
                     ),
                     const SizedBox(height: 4),

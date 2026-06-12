@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:intl/intl.dart';
 import '../../services/product_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
@@ -159,7 +160,7 @@ class _FavouritesScreenState extends State<FavouritesScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'KSh ${product.price.toStringAsFixed(0)}',
+                                    'KSh ${NumberFormat('#,##0').format(product.price)}',
                                     style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: 8),

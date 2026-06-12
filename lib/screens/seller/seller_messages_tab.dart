@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import '../../services/chat_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
@@ -9,6 +10,15 @@ import '../buyer/chat_screen.dart';
 class SellerMessagesTab extends StatelessWidget {
   const SellerMessagesTab({super.key});
 
+  String _formatTime(DateTime dateTime) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final messageDate = DateTime(dateTime.year, dateTime.month, dateTime.day);
+    if (messageDate == today) {
+      return DateFormat('HH:mm').format(dateTime);
+    }
+    return DateFormat('dd/MM').format(dateTime);
+  }
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
@@ -83,23 +93,51 @@ class SellerMessagesTab extends StatelessWidget {
                     style: const TextStyle(color: Colors.white),
                   ),
                 ),
-                title: Text(otherName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                title: Text(
+                  otherName,
+                  style: TextStyle(
+                    fontWeight: !conversation.getIsRead(currentUser.uid)
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: !conversation.getIsRead(currentUser.uid)
+                        ? Colors.black
+                        : Colors.black54,
+                  ),
+                ),
                 subtitle: Text(
-                  conversation.lastMessage ?? '',
+                  conversation.lastMessage,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.grey[600]),
+                  style: TextStyle(
+                    color: !conversation.getIsRead(currentUser.uid)
+                        ? Colors.black87
+                        : Colors.black54,
+                    fontWeight: !conversation.getIsRead(currentUser.uid)
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                  ),
                 ),
-                trailing: (conversation.unreadCount ?? 0) > 0
-                    ? Container(
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (conversation.lastMessageTime != null)
+                      Text(
+                        _formatTime(conversation.lastMessageTime!),
+                        style: const TextStyle(color: Colors.grey, fontSize: 12),
+                      ),
+                    if (conversation.getUnreadCount(currentUser.uid) > 0) ...[
+                      const SizedBox(width: 8),
+                      Container(
                         padding: const EdgeInsets.all(6),
                         decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
                         child: Text(
-                          '${conversation.unreadCount}',
+                          '${conversation.getUnreadCount(currentUser.uid)}',
                           style: const TextStyle(color: Colors.white, fontSize: 12),
                         ),
-                      )
-                    : null,
+                      ),
+                    ],
+                  ],
+                ),
                 onTap: () {
                   Navigator.push(
                     context,

@@ -35,23 +35,19 @@ dev_dependencies:
   flutter_native_splash: ^2.4.4
   flutter_launcher_icons: ^0.14.3
 
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo/logo 5.png"
+  adaptive_icon_background: "#6B4C9A"
+  adaptive_icon_foreground: "assets/logo/logo 5.png"
+
 flutter_native_splash:
-  image: assets/logo/3.png
+  image: assets/logo/logo 5.png
   color: "#6B4C9A"
   android: true
   ios: true
   web: false
-
-flutter_launcher_icons:
-  android:
-    generate: true
-    image_path: assets/logo/3.png
-    adaptive_icon_background: "#6B4C9A"
-    adaptive_icon_foreground: assets/logo/3.png
-  ios:
-    generate: true
-    image_path: assets/logo/3.png
-  remove_background_ios: true
 
 flutter:
   uses-material-design: true

@@ -75,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Image.asset('assets/logo/3.png', width: 100, height: 100, fit: BoxFit.contain),
+                  Image.asset('assets/logo/logo 5.png', width: 100, height: 100, fit: BoxFit.contain),
                   const SizedBox(height: 16),
                   Text(
                     'Pamoja Thrift',

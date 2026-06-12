@@ -12,7 +12,7 @@ import '../../theme/app_theme.dart';
 
 class SellerHomeTab extends StatefulWidget {
   final VoidCallback? onViewMessages;
-  
+
   const SellerHomeTab({super.key, this.onViewMessages});
 
   @override
@@ -23,7 +23,7 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
   final ProductService _productService = ProductService();
   final SellerService _sellerService = SellerService();
   final StorageService _storageService = StorageService();
-  
+
   List<ProductModel> _products = [];
   SellerProfileModel? _sellerProfile;
   bool _isLoading = true;
@@ -39,29 +39,36 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
     try {
       final authProvider = context.read<AuthProvider>();
       final uid = authProvider.user!.uid;
-      
-      final profileFuture = _sellerService.getSellerProfile(uid);
-      final productsFuture = _productService.getProductsBySeller(uid);
-      
-      final results = await Future.wait([profileFuture, productsFuture]);
-      
+
+      final products = await _productService.getProductsBySeller(uid);
+
       if (mounted) {
         setState(() {
-          _sellerProfile = results[0] as SellerProfileModel?;
-          _products = results[1] as List<ProductModel>;
+          _products = products;
+          // Sort by newest first
+          _products.sort((a, b) => (b.createdAt ?? DateTime(1900)).compareTo(a.createdAt ?? DateTime(1900)));
           _isLoading = false;
         });
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to load products: $e')));
       }
     }
   }
 
   void _navigateToAddProduct() async {
-    await Navigator.push(context, MaterialPageRoute(builder: (context) => const AddProductScreen()));
-    _loadData();
+    final result = await Navigator.push(context, MaterialPageRoute(builder: (context) => const AddProductScreen()));
+
+    if (result == true && mounted) {
+      // Small delay to let Firestore catch up
+      await Future.delayed(const Duration(milliseconds: 800));
+      await _loadData();
+
+      // Optional: Scroll to top after refresh
+      // if you have a ScrollController
+    }
   }
 
   void _navigateToEditProduct(ProductModel product) async {
@@ -105,9 +112,7 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     return Scaffold(
@@ -130,55 +135,39 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                 child: ElevatedButton.icon(
                   onPressed: _navigateToAddProduct,
                   icon: const Icon(Icons.add, size: 28),
-                  label: const Text(
-                    'Add Item',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
+                  label: const Text('Add Item', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 20),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
               ),
               const SizedBox(height: 32),
-              
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'My Listings',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                   ),
-                  Text(
-                    '${_products.length} items',
-                    style: TextStyle(color: Colors.grey[600]),
-                  ),
+                  Text('${_products.length} items', style: TextStyle(color: Colors.grey[600])),
                 ],
               ),
               const SizedBox(height: 12),
-              
+
               if (_products.isEmpty)
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(32),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[100],
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                  decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(12)),
                   child: Column(
                     children: [
                       Icon(Icons.inventory_2_outlined, size: 48, color: Colors.grey[400]),
                       const SizedBox(height: 8),
-                      Text(
-                        'No items yet',
-                        style: TextStyle(color: Colors.grey[600]),
-                      ),
+                      Text('No items yet', style: TextStyle(color: Colors.grey[600])),
                       const SizedBox(height: 4),
                       Text(
                         'Tap ADD ITEM to list your first product',
@@ -200,8 +189,8 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                       return _buildProductCard(product);
                     },
                   ),
-),
-               
+                ),
+
               const SizedBox(height: 32),
             ],
           ),
@@ -216,13 +205,7 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 2))],
       ),
       child: Row(
         children: [
@@ -249,10 +232,7 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                     Expanded(
                       child: Text(
                         product.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 18,
-                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -260,17 +240,10 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                     if (product.isSold)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.red[100],
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                        decoration: BoxDecoration(color: Colors.red[100], borderRadius: BorderRadius.circular(4)),
                         child: const Text(
                           'SOLD',
-                          style: TextStyle(
-                            color: Colors.red,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
+                          style: TextStyle(color: Colors.red, fontSize: 10, fontWeight: FontWeight.bold),
                         ),
                       ),
                   ],
@@ -288,10 +261,7 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
                 Wrap(
                   spacing: 4,
                   runSpacing: 4,
-                  children: [
-                    _buildChip(product.category),
-                    ...product.sizes.take(3).map((s) => _buildChip(s)),
-                  ],
+                  children: [_buildChip(product.category), ...product.sizes.take(3).map((s) => _buildChip(s))],
                 ),
                 if (_sellerProfile?.location != null && _sellerProfile!.location.isNotEmpty) ...[
                   const SizedBox(height: 6),
@@ -323,7 +293,10 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
             },
             itemBuilder: (context) => [
               const PopupMenuItem(value: 'edit', child: Text('Edit')),
-              const PopupMenuItem(value: 'delete', child: Text('Delete', style: TextStyle(color: Colors.red))),
+              const PopupMenuItem(
+                value: 'delete',
+                child: Text('Delete', style: TextStyle(color: Colors.red)),
+              ),
             ],
           ),
         ],
@@ -334,14 +307,8 @@ class _SellerHomeTabState extends State<SellerHomeTab> {
   Widget _buildChip(String label) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.grey[200],
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-      ),
+      decoration: BoxDecoration(color: Colors.grey[200], borderRadius: BorderRadius.circular(6)),
+      child: Text(label, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
     );
   }
 

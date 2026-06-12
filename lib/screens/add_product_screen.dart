@@ -24,7 +24,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
-  final _costPriceController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _stockController = TextEditingController();
   final StorageService _storageService = StorageService();
@@ -56,13 +55,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
     if (widget.product != null) {
       _nameController.text = widget.product!.name;
       _priceController.text = widget.product!.price.toString();
-      _costPriceController.text = widget.product!.costPrice.toString();
       _descriptionController.text = widget.product!.description ?? '';
       _stockController.text = widget.product!.stock.toString();
       _selectedCategory = widget.product!.category;
       _existingImageUrls = List<String>.from(widget.product!.imageUrls);
       _selectedSizes.clear();
       _selectedSizes.addAll(widget.product!.sizes);
+      _buyingPriceController.text = widget.product!.costPrice.toString();
     }
     _stockController.addListener(_onStockChanged);
   }
@@ -81,15 +80,15 @@ class _AddProductScreenState extends State<AddProductScreen> {
     _stockController.removeListener(_onStockChanged);
     _nameController.dispose();
     _priceController.dispose();
-    _costPriceController.dispose();
     _descriptionController.dispose();
     _stockController.dispose();
+    _buyingPriceController.dispose();
     super.dispose();
   }
 
   int get _totalImageCount => _selectedImages.length + _existingImageUrls.length;
 
-  TextEditingController get _buyingPriceController => _costPriceController;
+  final _buyingPriceController = TextEditingController();
 
   Future<File> _copyToPermanentDirectory(File sourceFile) async {
     final directory = await getApplicationDocumentsDirectory();
@@ -227,7 +226,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
         id: productId,
         name: productName,
         price: double.parse(_priceController.text.trim()),
-        costPrice: double.parse(_costPriceController.text.trim()),
+        costPrice: double.parse(_buyingPriceController.text.trim()),
         imageUrls: imageUrls,
         thumbnailUrls: thumbnailUrls,
         category: _selectedCategory,
@@ -237,8 +236,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
         description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
         condition: widget.product?.condition ?? 'New',
         isSold: _isSold,
+        createdAt: DateTime.now(),
       );
-
       if (widget.product != null) {
         await _productService.updateProduct(widget.product!.id, product);
       } else {
@@ -246,7 +245,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       }
 
       if (mounted) {
-        Navigator.pop(context);
+        Navigator.pop(context, true);
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text(widget.product != null ? 'Product updated!' : 'Product added!')));
@@ -265,15 +264,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        title: Text(
-          widget.product != null ? 'Edit Product' : 'Add Product',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: Text(widget.product != null ? 'Edit Product' : 'Add Product'), centerTitle: true),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -299,7 +290,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   TextButton.icon(
                     onPressed: _showImageSourceDialog,
                     icon: const Icon(Icons.camera_alt, size: 20),
-                    label: Text(_totalImageCount > 0 ? 'Add More Images' : 'Add Images', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    label: Text(
+                      _totalImageCount > 0 ? 'Add More Images' : 'Add Images',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
                   ),
                   if (_totalImageCount > 0)
                     TextButton.icon(
@@ -321,6 +315,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               CustomTextField(
                 controller: _nameController,
                 label: 'Product Name',
+
                 validator: (value) {
                   if (value == null || value.isEmpty) return 'Please enter product name';
                   return null;
@@ -329,13 +324,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
               const SizedBox(height: 16),
               CustomTextField(
                 controller: _buyingPriceController,
-                label: 'Buying Price (KSh) *',
+                label: 'Buying Price (KSh)',
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: (value) {
-                  if (value == null || value.isEmpty) return 'Please enter buying price (required for profit tracking)';
-                  final cost = double.tryParse(value);
-                  if (cost == null) return 'Please enter a valid number';
-                  if (cost <= 0) return 'Buying price must be greater than 0';
+                  if (value == null || value.isEmpty) return 'Please enter buying price';
+                  if (double.tryParse(value) == null) return 'Please enter a valid number';
                   return null;
                 },
               ),
@@ -347,11 +340,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 validator: (value) {
                   if (value == null || value.isEmpty) return 'Please enter price';
                   if (double.tryParse(value) == null) return 'Please enter a valid number';
-                  final sellingPrice = double.tryParse(value) ?? 0;
-                  final buyingPrice = double.tryParse(_costPriceController.text.trim()) ?? 0;
-                  if (buyingPrice > 0 && sellingPrice <= buyingPrice) {
-                    return 'Selling price must be higher than buying price';
-                  }
                   return null;
                 },
               ),
@@ -380,43 +368,27 @@ class _AddProductScreenState extends State<AddProductScreen> {
               const SizedBox(height: 16),
               Text(
                 'Available Sizes',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey[800],
-                ),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(fontSize: 17, fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Wrap(
-                spacing: 10,
-                runSpacing: 10,
+                spacing: 8,
                 children: _allSizes.map((size) {
                   final isSelected = _selectedSizes.contains(size);
-                  return GestureDetector(
-                    onTap: () {
+                  return FilterChip(
+                    label: Text(size),
+                    selected: isSelected,
+                    onSelected: (selected) {
                       setState(() {
-                        if (isSelected) {
-                          _selectedSizes.remove(size);
-                        } else {
+                        if (selected) {
                           _selectedSizes.add(size);
+                        } else {
+                          _selectedSizes.remove(size);
                         }
                       });
                     },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFF00695C) : Colors.grey[200],
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        size,
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? Colors.white : Colors.grey[700],
-                        ),
-                      ),
-                    ),
+                    selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                    checkmarkColor: AppColors.primary,
                   );
                 }).toList(),
               ),
@@ -517,7 +489,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(4)),
-              child: const Text('PRIMARY', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+              child: const Text(
+                'PRIMARY',
+                style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+              ),
             ),
           ),
       ],
@@ -530,7 +505,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
       children: [
         Icon(Icons.add_a_photo, size: 48, color: Colors.grey[400]),
         const SizedBox(height: 8),
-        Text('Tap to add images', style: TextStyle(color: const Color.fromARGB(255, 22, 17, 17), fontSize: 17, fontWeight: FontWeight.w500)),
+        Text(
+          'Tap to add images',
+          style: TextStyle(color: const Color.fromARGB(255, 22, 17, 17), fontSize: 17, fontWeight: FontWeight.w500),
+        ),
       ],
     );
   }

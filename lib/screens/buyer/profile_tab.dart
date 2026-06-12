@@ -71,42 +71,30 @@ class _ProfileTabState extends State<ProfileTab> {
               const SizedBox(height: 12),
               TextField(
                 controller: cityController,
-                decoration: const InputDecoration(
-                  labelText: 'City/Area *',
-                  hintText: 'e.g., Nairobi, Mombasa',
-                ),
+                decoration: const InputDecoration(labelText: 'City/Area *', hintText: 'e.g., Nairobi, Mombasa'),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: postalController,
-                decoration: const InputDecoration(
-                  labelText: 'Postal Code (Optional)',
-                  hintText: 'e.g., 00100',
-                ),
+                decoration: const InputDecoration(labelText: 'Postal Code (Optional)', hintText: 'e.g., 00100'),
                 keyboardType: TextInputType.number,
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: landmarkController,
-                decoration: const InputDecoration(
-                  labelText: 'Landmark (Optional)',
-                  hintText: 'e.g., Near supermarket',
-                ),
+                decoration: const InputDecoration(labelText: 'Landmark (Optional)', hintText: 'e.g., Near supermarket'),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () async {
               if (streetController.text.trim().isEmpty || cityController.text.trim().isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please fill in street address and city')),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('Please fill in street address and city')));
                 return;
               }
               await authProvider.saveAddress(
@@ -117,9 +105,9 @@ class _ProfileTabState extends State<ProfileTab> {
               );
               if (context.mounted) {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Address saved successfully!')),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('Address saved successfully!')));
               }
             },
             child: const Text('Save'),
@@ -373,24 +361,14 @@ class _ProfileTabState extends State<ProfileTab> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FavouritesScreen())),
           ),
-          ListTile(
-            leading: const Icon(Icons.location_on_outlined),
-            title: const Text('My Address'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _showAddressDialog(),
-          ),
+
           ListTile(
             leading: const Icon(Icons.settings_outlined),
             title: const Text('Settings'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _showSettingsSheet(),
           ),
-          ListTile(
-            leading: const Icon(Icons.help_outline),
-            title: const Text('Help & Support'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {},
-          ),
+
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),
@@ -443,7 +421,7 @@ class _SettingsBottomSheet extends StatefulWidget {
 class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
   final UserService _userService = UserService();
   late final AuthProvider _authProvider;
-  
+
   bool _isLoading = false;
   String? _userName;
   String? _userEmail;
@@ -459,7 +437,7 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
   Future<void> _loadUserData() async {
     final uid = _authProvider.user?.uid;
     if (uid == null) return;
-    
+
     final user = await _userService.getUser(uid);
     if (mounted && user != null) {
       setState(() {
@@ -542,10 +520,7 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
             child: Container(
               width: 40,
               height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey[300],
-                borderRadius: BorderRadius.circular(2),
-              ),
+              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2)),
             ),
           ),
           const SizedBox(height: 16),
@@ -565,9 +540,7 @@ class _SettingsBottomSheetState extends State<_SettingsBottomSheet> {
             subtitle: Text(_userEmail ?? 'Not set'),
             trailing: const Icon(Icons.lock_outline),
             onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Email cannot be changed')),
-              );
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Email cannot be changed')));
             },
           ),
           const Divider(),

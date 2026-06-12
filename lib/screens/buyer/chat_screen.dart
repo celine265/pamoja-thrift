@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/chat_service.dart';
@@ -22,6 +23,58 @@ class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final ChatService _chatService = ChatService();
+  StreamSubscription<List<MessageModel>>? _messagesSubscription;
+  DateTime? _lastAutoMarked;
+
+  String _formatTime(DateTime dateTime) {
+    return DateFormat('h:mm a').format(dateTime);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final authProvider = context.read<AuthProvider>();
+      final currentUserId = authProvider.user?.uid ?? '';
+      if (currentUserId.isNotEmpty) {
+        _chatService.markConversationAsRead(widget.conversationId, currentUserId);
+      }
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final authProvider = context.read<AuthProvider>();
+      final uid = authProvider.user?.uid ?? '';
+      if (uid.isEmpty) return;
+      _messagesSubscription = _chatService
+          .getMessagesStream(widget.conversationId)
+          .listen((messages) {
+        final hasUnreadFromOther =
+            messages.any((m) => !m.read && m.senderId != uid);
+        if (!hasUnreadFromOther) {
+          return;
+        }
+        final now = DateTime.now();
+        if (_lastAutoMarked != null &&
+            now.difference(_lastAutoMarked!).inSeconds < 2) {
+          return;
+        }
+        _lastAutoMarked = now;
+        _chatService.markConversationAsRead(widget.conversationId, uid);
+      });
+    });
+  }
+
+  void _onScroll() {
+    if (_scrollController.hasClients) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scrollController.hasClients) {
+          _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        }
+      });
+    }
+  }
 
   void _sendMessage() async {
     final text = _messageController.text.trim();
@@ -92,6 +145,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _messagesSubscription?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -104,7 +158,23 @@ class _ChatScreenState extends State<ChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.otherUserName),
+        title: StreamBuilder<List<MessageModel>>(
+          stream: _chatService.getMessagesStream(widget.conversationId),
+          builder: (context, snapshot) {
+            final messages = snapshot.data ?? [];
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(widget.otherUserName),
+                if (messages.isNotEmpty && messages.last.timestamp != null)
+                  Text(
+                    _formatTime(messages.last.timestamp!),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal, color: Colors.white70),
+                  ),
+              ],
+            );
+          },
+        ),
         actions: [IconButton(icon: const Icon(Icons.chat), onPressed: _openWhatsApp)],
       ),
       body: Column(
@@ -142,12 +212,6 @@ class _ChatScreenState extends State<ChatScreen> {
                   return const Center(child: Text("No messages yet. Start chatting!"));
                 }
 
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (_scrollController.hasClients) {
-                    _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
-                  }
-                });
-
                 return ListView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.all(16),
@@ -171,7 +235,21 @@ class _ChatScreenState extends State<ChatScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(message.text, style: TextStyle(color: isMe ? Colors.white : Colors.black)),
+                              Text(
+                                message.text,
+                                style: TextStyle(
+                                  color: isMe
+                                      ? Colors.white70
+                                      : (message.read
+                                          ? Colors.black54
+                                          : Colors.black),
+                                  fontWeight: isMe
+                                      ? FontWeight.normal
+                                      : (message.read
+                                          ? FontWeight.normal
+                                          : FontWeight.bold),
+                                ),
+                              ),
                               const SizedBox(height: 4),
                               Text(
                                 message.timestamp != null ? DateFormat('HH:mm').format(message.timestamp!) : '',

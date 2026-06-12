@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 
 import '../providers/cart_provider.dart';
 import '../widgets/order_summary_card.dart';
@@ -305,7 +306,7 @@ class _OrderConfirmationScreenState extends State<OrderConfirmationScreen> {
         children: [
           const Text('Total:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           Text(
-            'KSh ${totalKes.toStringAsFixed(0)}',
+            'KSh ${NumberFormat('#,##0').format(totalKes)}',
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green),
           ),
         ],

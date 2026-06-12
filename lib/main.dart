@@ -132,7 +132,7 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset('assets/logo/3.png', width: 200, height: 200, fit: BoxFit.contain),
+            Image.asset('assets/logo/logo 5.png', width: 200, height: 200, fit: BoxFit.contain),
             const SizedBox(height: 32),
             const Text(
               'PAMOJA THRIFT',

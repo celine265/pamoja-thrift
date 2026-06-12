@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import '../../models/product_model.dart';
 import '../../models/cart_model.dart';
 import '../../services/product_service.dart';
@@ -99,7 +100,7 @@ class _HomeTabState extends State<HomeTab> {
     ).showSnackBar(SnackBar(content: Text('${product.name} added to cart!'), backgroundColor: AppColors.success));
   }
 
-  String _formatKsh(double price) => 'KSh ${price.toStringAsFixed(0)}';
+  String _formatKsh(double price) => 'KSh ${NumberFormat('#,##0').format(price)}';
 
   @override
   Widget build(BuildContext context) {

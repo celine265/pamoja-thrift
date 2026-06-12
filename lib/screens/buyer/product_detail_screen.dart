@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 import '../../models/product_model.dart';
 import '../../models/cart_model.dart';
 import '../../providers/cart_provider.dart';
@@ -23,7 +24,7 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   String? _selectedSize;
 
-  String _formatPriceKsh(double price) => 'KSh ${price.toStringAsFixed(0)}';
+  String _formatPriceKsh(double price) => 'KSh ${NumberFormat('#,##0').format(price)}';
 
   void _addToCart() {
     if (_selectedSize == null) {

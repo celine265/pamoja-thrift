@@ -25,6 +25,10 @@ class OrderService {
     await _orders.doc(orderId).update({'status': status.name});
   }
 
+  Future<void> cancelOrder(String orderId) async {
+    await _orders.doc(orderId).update({'status': 'cancelled'});
+  }
+
   Future<OrderModel?> getOrder(String orderId) async {
     final doc = await _orders.doc(orderId).get();
     if (doc.exists) {
