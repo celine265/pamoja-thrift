@@ -1,21 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class CartSummary extends StatelessWidget {
   final int itemCount;
   final double total;
-  final VoidCallback? onCheckout;
+  final VoidCallback? onPlaceOrder;
   final bool isLoading;
 
   const CartSummary({
     super.key,
     required this.itemCount,
     required this.total,
-    this.onCheckout,
+    this.onPlaceOrder,
     this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final formattedTotal = NumberFormat.currency(
+      symbol: 'KSh ',
+      decimalDigits: 2,
+    ).format(total);
+
+    debugPrint('CartSummary: itemCount=$itemCount, total=$total');
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -36,20 +44,15 @@ class CartSummary extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Total ($itemCount ${itemCount == 1 ? 'item' : 'items'})',
+                  'Total ($itemCount)',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      'KSh ${total.toStringAsFixed(0)}',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                  ],
+                Text(
+                  formattedTotal,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
               ],
             ),
@@ -58,7 +61,7 @@ class CartSummary extends StatelessWidget {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: isLoading ? null : onCheckout,
+                onPressed: isLoading ? null : onPlaceOrder,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
                   foregroundColor: Colors.white,
@@ -76,7 +79,7 @@ class CartSummary extends StatelessWidget {
                         ),
                       )
                     : const Text(
-                        'Proceed to Checkout',
+                        'Place Order',
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.bold,

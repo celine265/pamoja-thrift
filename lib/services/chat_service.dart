@@ -73,7 +73,9 @@ class ChatService {
         'participantNames': [buyerName, sellerName],
         'lastMessage': text,
         'lastMessageTime': FieldValue.serverTimestamp(),
+        'unreadCounts.$senderId': FieldValue.increment(0),
         'unreadCounts.$recipientId': FieldValue.increment(1),
+        'isRead.$senderId': true,
         'isRead.$recipientId': false,
       };
       await convoRef.set(convoData, SetOptions(merge: true));
@@ -124,6 +126,7 @@ class ChatService {
       await _conversations.doc(conversationId).update({
         'unreadCounts.$currentUserId': 0,
         'isRead.$currentUserId': true,
+        'lastReadAt.$currentUserId': FieldValue.serverTimestamp(),
       });
     } catch (e) {
       debugPrint('Mark as read error: $e');

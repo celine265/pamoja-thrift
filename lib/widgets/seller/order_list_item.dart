@@ -147,7 +147,7 @@ class OrderListItem extends StatelessWidget {
       case OrderStatus.pending:
         return (label: 'Pending', color: AppColors.warning);
       case OrderStatus.confirmed:
-        return (label: 'Paid', color: AppColors.accent);
+        return (label: 'Confirmed', color: AppColors.accent);
       case OrderStatus.delivered:
         return (label: 'Delivered', color: AppColors.success);
       case OrderStatus.cancelled:

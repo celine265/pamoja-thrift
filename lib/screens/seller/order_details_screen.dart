@@ -281,7 +281,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
       case OrderStatus.pending:
         return (label: 'Pending', color: Colors.orange);
       case OrderStatus.confirmed:
-        return (label: 'Paid', color: Colors.blue);
+        return (label: 'Confirmed', color: Colors.blue);
       case OrderStatus.delivered:
         return (label: 'Delivered', color: Colors.green);
       case OrderStatus.cancelled:

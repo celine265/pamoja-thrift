@@ -9,7 +9,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:1094062770811:android:53d74416628b79e4b1b0de",
         "android_client_info": {
-          "package_name": "com.example.mituyo_app2"
+          "package_name": "com.example.pamoja_thrift"
         }
       },
       "oauth_client": [
@@ -17,7 +17,7 @@
           "client_id": "1094062770811-kjd6vi2adtm5ocan097f3vlb3936jo0s.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.example.mituyo_app2",
+            "package_name": "com.example.pamoja_thrift",
             "certificate_hash": "93ef8357b2625465ff8c9552c51e0f830da674b1"
           }
         },

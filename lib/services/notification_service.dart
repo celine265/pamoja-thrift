@@ -6,14 +6,11 @@ class NotificationChannels {
   static const String ordersName = 'Order Notifications';
   static const String messages = 'messages_channel';
   static const String messagesName = 'Message Notifications';
-  static const String payments = 'payments_channel';
-  static const String paymentsName = 'Payment Notifications';
 }
 
 class NotificationPayloads {
   static const String order = 'ORDER';
   static const String message = 'MESSAGE';
-  static const String payment = 'PAYMENT';
 }
 
 class NotificationService {
@@ -66,17 +63,6 @@ class NotificationService {
           enableVibration: true,
         ),
       );
-
-      await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
-          NotificationChannels.payments,
-          NotificationChannels.paymentsName,
-          description: 'Notifications for payment updates',
-          importance: Importance.high,
-          playSound: true,
-          enableVibration: true,
-        ),
-      );
     }
   }
 
@@ -84,7 +70,7 @@ class NotificationService {
     final payload = response.payload;
     if (payload == null || payload.isEmpty) return;
 
-    debugPrint('Notification tapped with payload: $payload');
+    debugPrint('Notification tapped with payload: ');
 
     if (_onNotificationPayload != null) {
       _onNotificationPayload!(payload);
@@ -147,8 +133,6 @@ class NotificationService {
         return NotificationChannels.ordersName;
       case NotificationChannels.messages:
         return NotificationChannels.messagesName;
-      case NotificationChannels.payments:
-        return NotificationChannels.paymentsName;
       default:
         return 'Notifications';
     }
@@ -160,8 +144,6 @@ class NotificationService {
         return 'Notifications for new orders';
       case NotificationChannels.messages:
         return 'Notifications for new messages';
-      case NotificationChannels.payments:
-        return 'Notifications for payment updates';
       default:
         return 'App notifications';
     }
@@ -174,7 +156,7 @@ class NotificationService {
     String? orderId,
   }) async {
     final payload = orderId != null
-        ? '${NotificationPayloads.order}:$orderId'
+        ? ':'
         : NotificationPayloads.order;
 
     await showNotification(
@@ -193,7 +175,7 @@ class NotificationService {
     String? chatId,
   }) async {
     final payload = chatId != null
-        ? '${NotificationPayloads.message}:$chatId'
+        ? ':'
         : NotificationPayloads.message;
 
     await showNotification(
@@ -202,25 +184,6 @@ class NotificationService {
       body: body,
       payload: payload,
       channelId: NotificationChannels.messages,
-    );
-  }
-
-  static Future<void> showPaymentNotification({
-    required int id,
-    required String title,
-    required String body,
-    String? orderId,
-  }) async {
-    final payload = orderId != null
-        ? '${NotificationPayloads.payment}:$orderId'
-        : NotificationPayloads.payment;
-
-    await showNotification(
-      id: id,
-      title: title,
-      body: body,
-      payload: payload,
-      channelId: NotificationChannels.payments,
     );
   }
 }

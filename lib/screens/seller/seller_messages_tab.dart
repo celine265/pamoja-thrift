@@ -1,24 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
 import '../../services/chat_service.dart';
 import '../../providers/auth_provider.dart';
-import '../../theme/app_theme.dart';
 import '../../models/conversation_model.dart';
+import '../../widgets/conversation_list_tile.dart';
 import '../buyer/chat_screen.dart';
 
 class SellerMessagesTab extends StatelessWidget {
   const SellerMessagesTab({super.key});
 
-  String _formatTime(DateTime dateTime) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final messageDate = DateTime(dateTime.year, dateTime.month, dateTime.day);
-    if (messageDate == today) {
-      return DateFormat('HH:mm').format(dateTime);
-    }
-    return DateFormat('dd/MM').format(dateTime);
+  List<ConversationModel> _sortedConversations(List<ConversationModel> conversations, String userId) {
+    final sorted = List<ConversationModel>.from(conversations);
+    sorted.sort((a, b) {
+      final aUnread = a.getUnreadCount(userId) > 0 ? 0 : 1;
+      final bUnread = b.getUnreadCount(userId) > 0 ? 0 : 1;
+      if (aUnread != bUnread) return aUnread.compareTo(bUnread);
+      if (a.lastMessageTime == null || b.lastMessageTime == null) return 0;
+      return b.lastMessageTime!.compareTo(a.lastMessageTime!);
+    });
+    return sorted;
   }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
@@ -47,10 +49,6 @@ class SellerMessagesTab extends StatelessWidget {
       body: StreamBuilder<List<ConversationModel>>(
         stream: chatService.getConversationsStream(currentUser.uid),
         builder: (context, snapshot) {
-          debugPrint('Seller snapshot state: ${snapshot.connectionState}');
-          debugPrint('Seller has data: ${snapshot.hasData}, data: ${snapshot.data}');
-          debugPrint('Seller has error: ${snapshot.hasError}, error: ${snapshot.error}');
-          
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -76,68 +74,18 @@ class SellerMessagesTab extends StatelessWidget {
             );
           }
 
-          return ListView.builder(
-            itemCount: conversations.length,
-            itemBuilder: (context, index) {
-              final conversation = conversations[index];
+          final sorted = _sortedConversations(conversations, currentUser.uid);
 
+          return ListView.builder(
+            itemCount: sorted.length,
+            itemBuilder: (context, index) {
+              final conversation = sorted[index];
+              final otherId = conversation.getOtherParticipantId(currentUser.uid);
               final otherName = conversation.getOtherParticipantName(currentUser.uid);
 
-              final otherId = conversation.getOtherParticipantId(currentUser.uid);
-
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: AppColors.primary,
-                  child: Text(
-                    otherName.isNotEmpty ? otherName[0].toUpperCase() : '?',
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ),
-                title: Text(
-                  otherName,
-                  style: TextStyle(
-                    fontWeight: !conversation.getIsRead(currentUser.uid)
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                    color: !conversation.getIsRead(currentUser.uid)
-                        ? Colors.black
-                        : Colors.black54,
-                  ),
-                ),
-                subtitle: Text(
-                  conversation.lastMessage,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: !conversation.getIsRead(currentUser.uid)
-                        ? Colors.black87
-                        : Colors.black54,
-                    fontWeight: !conversation.getIsRead(currentUser.uid)
-                        ? FontWeight.w600
-                        : FontWeight.normal,
-                  ),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (conversation.lastMessageTime != null)
-                      Text(
-                        _formatTime(conversation.lastMessageTime!),
-                        style: const TextStyle(color: Colors.grey, fontSize: 12),
-                      ),
-                    if (conversation.getUnreadCount(currentUser.uid) > 0) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                        child: Text(
-                          '${conversation.getUnreadCount(currentUser.uid)}',
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              return ConversationListTile(
+                conversation: conversation,
+                currentUserId: currentUser.uid,
                 onTap: () {
                   Navigator.push(
                     context,
@@ -151,7 +99,6 @@ class SellerMessagesTab extends StatelessWidget {
                   );
                 },
                 onLongPress: () {
-                  final chatService = ChatService();
                   showDialog(
                     context: context,
                     builder: (ctx) => AlertDialog(

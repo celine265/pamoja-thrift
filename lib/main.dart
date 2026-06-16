@@ -68,7 +68,6 @@ class PamojaThriftApp extends StatelessWidget {
                   otherUserName: args?['otherUserName'] ?? '',
                 );
               },
-              '/payment-summary': (context) => const OrdersScreen(),
             },
           );
         },
@@ -92,11 +91,6 @@ class PamojaThriftApp extends StatelessWidget {
       case NotificationPayloads.message:
         if (id != null) {
           navigatorKey.currentState?.pushNamed('/chat', arguments: {'conversationId': id});
-        }
-        break;
-      case NotificationPayloads.payment:
-        if (id != null) {
-          navigatorKey.currentState?.pushNamed('/payment-summary', arguments: {'orderId': id});
         }
         break;
     }

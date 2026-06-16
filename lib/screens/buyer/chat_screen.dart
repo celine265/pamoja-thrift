@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../services/chat_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/message_model.dart';
@@ -76,6 +77,17 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<String> _getDisplayName(String uid) async {
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      if (doc.exists) {
+        final name = doc.data()?['name'] as String?;
+        if (name != null && name.isNotEmpty) return name;
+      }
+    } catch (_) {}
+    return '';
+  }
+
   void _sendMessage() async {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
@@ -86,14 +98,17 @@ class _ChatScreenState extends State<ChatScreen> {
 
     _messageController.clear();
 
+    final displayName = await _getDisplayName(currentUser.uid);
+    final senderName = displayName.isNotEmpty ? displayName : 'User';
+
     await _chatService.sendMessage(
       conversationId: widget.conversationId,
       senderId: currentUser.uid,
-      senderName: currentUser.displayName ?? currentUser.email ?? 'User',
+      senderName: senderName,
       text: text,
       buyerId: currentUser.uid,
       sellerId: widget.otherUserId,
-      buyerName: currentUser.displayName ?? currentUser.email ?? 'User',
+      buyerName: senderName,
       sellerName: widget.otherUserName,
     );
   }
@@ -251,10 +266,30 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                message.timestamp != null ? DateFormat('HH:mm').format(message.timestamp!) : '',
-                                style: TextStyle(fontSize: 10, color: isMe ? Colors.white70 : Colors.grey),
-                              ),
+                              isMe
+                                  ? Row(
+                                      children: [
+                                        const Spacer(),
+                                        Text(
+                                          message.timestamp != null
+                                              ? DateFormat('HH:mm').format(message.timestamp!)
+                                              : '',
+                                          style: const TextStyle(fontSize: 10, color: Colors.white70),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        Icon(
+                                          message.read ? Icons.done_all : Icons.done,
+                                          size: 14,
+                                          color: message.read ? Colors.blue[300] : Colors.white60,
+                                        ),
+                                      ],
+                                    )
+                                  : Text(
+                                      message.timestamp != null
+                                          ? DateFormat('HH:mm').format(message.timestamp!)
+                                          : '',
+                                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                                    ),
                             ],
                           ),
                         ),

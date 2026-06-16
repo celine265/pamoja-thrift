@@ -7,6 +7,7 @@ import '../../providers/cart_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/chat_service.dart';
 import '../../services/seller_service.dart';
+import '../../services/user_service.dart';
 import '../../utils/constants.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/product_image_widgets.dart';
@@ -70,10 +71,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       final seller = await sellerService.getSellerProfile(widget.product.sellerId);
       final sellerName = seller?.name ?? seller?.shopName ?? 'Seller';
 
+      final userService = UserService();
+      final buyerProfile = await userService.getUser(currentUser.uid);
+      final buyerName = buyerProfile?.name ?? currentUser.displayName ?? 'Buyer';
+
       final chatService = ChatService();
       final conversation = await chatService.getOrCreateConversation(
         buyerId: currentUser.uid,
-        buyerName: currentUser.displayName ?? currentUser.email ?? 'Buyer',
+        buyerName: buyerName,
         sellerId: widget.product.sellerId,
         sellerName: sellerName,
         productId: widget.product.id,
