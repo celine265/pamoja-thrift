@@ -368,7 +368,12 @@ class _ProfileTabState extends State<ProfileTab> {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _showSettingsSheet(),
           ),
-
+          ListTile(
+            leading: const Icon(Icons.delete_forever, color: AppColors.error),
+            title: const Text('Delete Account', style: TextStyle(color: AppColors.error)),
+            trailing: const Icon(Icons.chevron_right, color: AppColors.error),
+            onTap: () => Navigator.pushNamed(context, '/delete-account'),
+          ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),

@@ -248,7 +248,21 @@ class _ProductCardState extends State<_ProductCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: Image.network(widget.product.primaryImageUrl, fit: BoxFit.cover)),
+            Expanded(
+              child: Image.network(
+                widget.product.primaryImageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  debugPrint('IMAGE FAILED TO LOAD: ${widget.product.primaryImageUrl} error=$error');
+                  return Container(
+                    color: Colors.grey[200],
+                    child: const Center(
+                      child: Icon(Icons.broken_image, color: Colors.grey, size: 48),
+                    ),
+                  );
+                },
+              ),
+            ),
             Padding(
               padding: const EdgeInsets.all(8),
               child: Column(

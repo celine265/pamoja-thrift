@@ -1,5 +1,5 @@
 import { onCall, onRequest } from "firebase-functions/v2/https";
-import { onDocumentCreated } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 
@@ -454,6 +454,12 @@ export const orders_onCreate = onDocumentCreated(
         title: title,
         body: body,
       },
+      data: {
+        type: "ORDER",
+        orderId: event.params.orderId,
+        title: title,
+        body: body,
+      },
       topic: topic,
       android: {
         priority: "high" as const,
@@ -474,6 +480,150 @@ export const orders_onCreate = onDocumentCreated(
     } catch (error) {
       logger.error("Error sending notification", { error, sellerId });
       throw error;
+    }
+  },
+);
+
+export const messages_onCreate = onDocumentCreated(
+  "messages/{messageId}",
+  async (event) => {
+    const snapshot = event.data;
+    if (!snapshot) {
+      logger.warn("No data found in message document");
+      return;
+    }
+
+    const messageData = snapshot.data();
+    const senderId = messageData?.senderId;
+    const senderName = messageData?.senderName;
+    const conversationId = messageData?.conversationId;
+    const text = messageData?.text || "";
+    const participantIds = messageData?.participantIds as string[] | undefined;
+
+    if (!senderId || !conversationId || !participantIds || participantIds.length < 2) {
+      logger.warn("Message missing senderId, conversationId, or participantIds, skipping notification");
+      return;
+    }
+
+    const recipientId = participantIds.find((id: string) => id !== senderId);
+    if (!recipientId) {
+      logger.warn("Could not determine recipient, skipping notification");
+      return;
+    }
+
+    logger.info("Processing new message notification", { senderId, recipientId, conversationId });
+
+    // Determine recipient's role
+    let topic: string;
+    try {
+      const recipientDoc = await db.collection("users").doc(recipientId).get();
+      const recipientRole = recipientDoc.data()?.role || "buyer";
+      topic = `${recipientRole}_${recipientId}`;
+    } catch (error) {
+      logger.error("Error fetching recipient role", { error, recipientId });
+      topic = `buyer_${recipientId}`;
+    }
+
+    const body = text.length > 100 ? text.substring(0, 100) + "..." : text;
+
+    const message = {
+      notification: {
+        title: `New message from ${senderName}`,
+        body: body,
+      },
+      data: {
+        type: "MESSAGE",
+        conversationId: conversationId,
+        senderName: senderName || "",
+        body: body,
+        title: `New message from ${senderName}`,
+      },
+      topic: topic,
+      android: {
+        priority: "high" as const,
+        notification: {
+          channel_id: "messages_channel",
+          priority: "high" as const,
+        },
+      },
+    };
+
+    try {
+      const response = await messaging.send(message);
+      logger.info("Message notification sent successfully", {
+        messageId: response,
+        topic: topic,
+        recipientId: recipientId,
+      });
+    } catch (error) {
+      logger.error("Error sending message notification", { error, recipientId });
+    }
+  },
+);
+
+export const orders_onUpdate = onDocumentUpdated(
+  "orders/{orderId}",
+  async (event) => {
+    const beforeData = event.data?.before.data();
+    const afterData = event.data?.after.data();
+
+    if (!beforeData || !afterData) {
+      logger.warn("No data found in order update event");
+      return;
+    }
+
+    const oldStatus = beforeData.status;
+    const newStatus = afterData.status;
+
+    if (oldStatus === newStatus) {
+      return;
+    }
+
+    const customerId = afterData.customerId;
+    const orderId = event.params.orderId;
+
+    if (!customerId) {
+      logger.warn("Order missing customerId, skipping notification");
+      return;
+    }
+
+    logger.info("Processing order status update notification", { orderId, oldStatus, newStatus, customerId });
+
+    const topic = `buyer_${customerId}`;
+    const title = "Order Status Updated";
+    const body = `Your order status has been updated from ${oldStatus} to ${newStatus}`;
+
+    const message = {
+      notification: {
+        title: title,
+        body: body,
+      },
+      data: {
+        type: "ORDER",
+        orderId: orderId,
+        newStatus: newStatus,
+        title: title,
+        body: body,
+      },
+      topic: topic,
+      android: {
+        priority: "high" as const,
+        notification: {
+          channel_id: "orders_channel",
+          priority: "high" as const,
+        },
+      },
+    };
+
+    try {
+      const response = await messaging.send(message);
+      logger.info("Order status notification sent successfully", {
+        messageId: response,
+        topic: topic,
+        buyerId: buyerId,
+      });
+    } catch (error) {
+      logger.error("Error sending order status notification", { error, buyerId });
     }
   },
 );

@@ -9,6 +9,7 @@ import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/seller_dashboard_provider.dart';
 import 'providers/theme_provider.dart';
+import 'services/fcm_service.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 import 'screens/welcome_screen.dart';
@@ -16,6 +17,7 @@ import 'screens/buyer/buyer_main_screen.dart';
 import 'screens/seller/seller_main_screen.dart';
 import 'screens/buyer/orders_screen.dart';
 import 'screens/buyer/chat_screen.dart';
+import 'screens/delete_account_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +31,8 @@ void main() async {
   await NotificationService.initialize();
   await NotificationService.requestPermissions();
 
+  await FCMService.initialize();
+
   runApp(const PamojaThriftApp());
 }
 
@@ -40,6 +44,7 @@ class PamojaThriftApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     NotificationService.setNotificationPayloadCallback(_handleNotificationPayload);
+    FCMService.setMessageCallback(_handleFcmMessage);
 
     return MultiProvider(
       providers: [
@@ -68,11 +73,36 @@ class PamojaThriftApp extends StatelessWidget {
                   otherUserName: args?['otherUserName'] ?? '',
                 );
               },
+              '/delete-account': (context) => const DeleteAccountScreen(),
             },
           );
         },
       ),
     );
+  }
+
+  void _handleFcmMessage(Map<String, dynamic> data) {
+    final type = data['type'];
+    final title = data['title'] ?? 'Pamoja Thrift';
+    final body = data['body'] ?? '';
+    final orderId = data['orderId'];
+    final conversationId = data['conversationId'];
+
+    if (type == 'ORDER') {
+      NotificationService.showOrderNotification(
+        id: DateTime.now().millisecondsSinceEpoch.remainder(2147483647),
+        title: title,
+        body: body,
+        orderId: orderId,
+      );
+    } else if (type == 'MESSAGE') {
+      NotificationService.showMessageNotification(
+        id: DateTime.now().millisecondsSinceEpoch.remainder(2147483647),
+        title: title,
+        body: body,
+        chatId: conversationId,
+      );
+    }
   }
 
   void _handleNotificationPayload(String payload) {
@@ -108,6 +138,12 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    await FCMService.handleInitialMessage();
+    NotificationService.handleAppStarted();
     _navigateToHome();
   }
 

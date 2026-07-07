@@ -237,14 +237,7 @@ class _CartScreenState extends State<CartScreen> {
           createdAt: DateTime.now(),
         );
 
-        final orderDocId = await _orderService.createOrder(order);
-
-        await NotificationService.showOrderNotification(
-          id: DateTime.now().millisecondsSinceEpoch.remainder(2147483647),
-          title: 'New Order!',
-          body: '$buyerName ordered ${item.name} x${item.quantity}',
-          orderId: orderDocId,
-        );
+        await _orderService.createOrder(order);
       }
 
       final chatService = ChatService();

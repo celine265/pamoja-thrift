@@ -4,6 +4,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_model.dart';
 import '../services/fcm_service.dart';
+import '../services/storage_service.dart';
 
 class SignupResult {
   final bool authSuccess;
@@ -97,6 +98,14 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> _subscribeToRoleTopic(String uid, UserRole role) async {
+    if (role == UserRole.seller) {
+      await FCMService.subscribeSellerTopic(uid);
+    } else {
+      await FCMService.subscribeBuyerTopic(uid);
+    }
+  }
+
   Future<bool> userExistsInFirestore(String uid) async {
     try {
       final userDoc = await _firestore.collection('users').doc(uid).get();
@@ -183,6 +192,8 @@ class AuthProvider extends ChangeNotifier {
             location: location,
           );
 
+          await _subscribeToRoleTopic(newUser.uid, _selectedRole);
+
           firestoreSuccess = true;
           debugPrint('Signup completed successfully');
         } catch (e) {
@@ -232,9 +243,7 @@ Future<bool> login(String email, String password) async {
       
       if (credential.user != null) {
         await fetchUserRole(credential.user!.uid);
-        if (_currentRole == UserRole.seller) {
-          await FCMService.subscribeSellerTopic(credential.user!.uid);
-        }
+        await _subscribeToRoleTopic(credential.user!.uid, _currentRole);
       }
     } on FirebaseAuthException catch (e) {
       debugPrint('FirebaseAuthException: ${e.code} - ${e.message}');
@@ -274,9 +283,7 @@ Future<GoogleSignInResult> signInWithGoogle() async {
         final exists = await userExistsInFirestore(result.user!.uid);
         if (exists) {
           await fetchUserRole(result.user!.uid);
-          if (_currentRole == UserRole.seller) {
-            await FCMService.subscribeSellerTopic(result.user!.uid);
-          }
+          await _subscribeToRoleTopic(result.user!.uid, _currentRole);
           return GoogleSignInResult(success: true);
         } else {
           _setLoading(false);
@@ -294,9 +301,107 @@ Future<GoogleSignInResult> signInWithGoogle() async {
     }
   }
 
+  Future<String?> deleteAccount() async {
+    _setLoading(true);
+    _clearError();
+
+    try {
+      final uid = _user?.uid;
+      if (uid == null) {
+        _setLoading(false);
+        return 'User not found';
+      }
+
+      final storageService = StorageService();
+
+      // 1. Delete all products by this user
+      final productsSnapshot = await _firestore
+          .collection('products')
+          .where('sellerId', isEqualTo: uid)
+          .get();
+
+      for (final doc in productsSnapshot.docs) {
+        await storageService.deleteProductImages(doc.id);
+        await doc.reference.delete();
+      }
+
+      // 2. Delete profile image from storage
+      await storageService.deleteProfileImage(uid);
+
+      // 3. Delete conversations and messages
+      final conversationsSnapshot = await _firestore
+          .collection('conversations')
+          .where('participantIds', arrayContains: uid)
+          .get();
+
+      for (final doc in conversationsSnapshot.docs) {
+        final messagesSnapshot = await _firestore
+            .collection('messages')
+            .where('conversationId', isEqualTo: doc.id)
+            .get();
+        for (final msg in messagesSnapshot.docs) {
+          await msg.reference.delete();
+        }
+        await doc.reference.delete();
+      }
+
+      // 4. Delete orders
+      final buyerOrdersSnapshot = await _firestore
+          .collection('orders')
+          .where('buyerId', isEqualTo: uid)
+          .get();
+      for (final doc in buyerOrdersSnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      final sellerOrdersSnapshot = await _firestore
+          .collection('orders')
+          .where('sellerId', isEqualTo: uid)
+          .get();
+      for (final doc in sellerOrdersSnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      // 5. Unsubscribe from FCM topics
+      await FCMService.unsubscribeSellerTopic(uid);
+      await FCMService.unsubscribeBuyerTopic(uid);
+
+      // 6. Delete user document from Firestore
+      await _firestore.collection('users').doc(uid).delete();
+
+      // 7. Delete Firebase Auth user
+      if (_auth.currentUser != null) {
+        await _auth.currentUser!.delete();
+      }
+
+      // 8. Sign out
+      await _auth.signOut();
+      await _googleSignIn.signOut();
+
+      _user = null;
+      _isGuest = false;
+      _setLoading(false);
+      return null;
+    } on FirebaseAuthException catch (e) {
+      _setLoading(false);
+      if (e.code == 'requires-recent-login') {
+        return 'For security, please log out and log back in before deleting your account.';
+      }
+      return 'Failed to delete account: ${e.message}';
+    } catch (e) {
+      _setLoading(false);
+      return 'Failed to delete account: $e';
+    }
+  }
+
   Future<void> logout() async {
     _setLoading(true);
     try {
+      final uid = _user?.uid;
+      if (uid != null) {
+        await FCMService.unsubscribeSellerTopic(uid);
+        await FCMService.unsubscribeBuyerTopic(uid);
+      }
       await _auth.signOut();
       await _googleSignIn.signOut();
     } catch (e) {

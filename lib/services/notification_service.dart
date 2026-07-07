@@ -156,7 +156,7 @@ class NotificationService {
     String? orderId,
   }) async {
     final payload = orderId != null
-        ? ':'
+        ? '${NotificationPayloads.order}:$orderId'
         : NotificationPayloads.order;
 
     await showNotification(
@@ -175,7 +175,7 @@ class NotificationService {
     String? chatId,
   }) async {
     final payload = chatId != null
-        ? ':'
+        ? '${NotificationPayloads.message}:$chatId'
         : NotificationPayloads.message;
 
     await showNotification(

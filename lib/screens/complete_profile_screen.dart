@@ -131,6 +131,8 @@ class CompleteProfileScreen extends StatelessWidget {
 
     if (authProvider.selectedRole == UserRole.seller) {
       await FCMService.subscribeSellerTopic(authProvider.user!.uid);
+    } else {
+      await FCMService.subscribeBuyerTopic(authProvider.user!.uid);
     }
 
     if (context.mounted) {

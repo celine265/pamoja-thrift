@@ -2,7 +2,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import '../models/message_model.dart';
 import '../models/conversation_model.dart';
-import 'notification_service.dart';
 
 class ChatService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -91,13 +90,6 @@ class ChatService {
         'participantIds': [buyerId, sellerId],
       });
 
-// Notification
-      await NotificationService.showMessageNotification(
-        id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
-        title: 'New message from $senderName',
-        body: text.length > 50 ? '${text.substring(0, 50)}...' : text,
-        chatId: conversationId,
-      );
     } catch (e) {
       debugPrint('Send message error: $e');
       rethrow;
