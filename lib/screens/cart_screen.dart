@@ -113,7 +113,14 @@ class _CartScreenState extends State<CartScreen> {
         ],
       ),
       body: items.isEmpty
-          ? EmptyCart(onContinueShopping: () => Navigator.pop(context))
+          ? EmptyCart(onContinueShopping: () {
+                final buyerMain = context.findAncestorStateOfType<BuyerMainScreenState>();
+                if (buyerMain != null) {
+                  buyerMain.switchToTab(0);
+                } else {
+                  Navigator.pop(context);
+                }
+              })
           : Column(
               children: [
                 Expanded(
@@ -186,7 +193,8 @@ class _CartScreenState extends State<CartScreen> {
       return;
     }
 
-    if (cartProvider.items.isEmpty) return;
+    final items = cartProvider.items;
+    if (items.isEmpty) return;
 
     try {
       final userDoc = await FirebaseFirestore.instance.collection('users').doc(firebaseUser.uid).get();
@@ -202,7 +210,7 @@ class _CartScreenState extends State<CartScreen> {
 
       final rawName = userData['name'] ?? firebaseUser.displayName ?? '';
       final buyerName = rawName.isNotEmpty && !rawName.contains('@') ? rawName : 'Buyer';
-      final sellerId = cartProvider.items.first.sellerId;
+      final sellerId = items.first.sellerId;
       if (sellerId == null || sellerId.isEmpty) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -216,7 +224,7 @@ class _CartScreenState extends State<CartScreen> {
       final sellerData = sellerDoc.data() ?? {};
       final sellerName = sellerData['name'] ?? sellerData['shopName'] ?? 'Seller';
 
-      for (final item in cartProvider.items) {
+      for (final item in items) {
         final order = OrderModel(
           orderId: '',
           buyerId: firebaseUser.uid,
@@ -241,7 +249,7 @@ class _CartScreenState extends State<CartScreen> {
       }
 
       final chatService = ChatService();
-      final firstItem = cartProvider.items.first;
+      final firstItem = items.first;
       final conversation = await chatService.getOrCreateConversation(
         buyerId: firebaseUser.uid,
         buyerName: buyerName,

@@ -119,7 +119,7 @@ class _ShimmerCard extends StatelessWidget {
                   _ShimmerBox(
                     shimmerValue: shimmerValue,
                     width: double.infinity,
-                    height: 36,
+                    height: 30,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ],

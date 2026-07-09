@@ -22,11 +22,15 @@ class BuyerMainScreen extends StatefulWidget {
   });
 
   @override
-  State<BuyerMainScreen> createState() => _BuyerMainScreenState();
+  BuyerMainScreenState createState() => BuyerMainScreenState();
 }
 
-class _BuyerMainScreenState extends State<BuyerMainScreen> {
+class BuyerMainScreenState extends State<BuyerMainScreen> {
   late int _currentIndex;
+
+  void switchToTab(int index) {
+    setState(() => _currentIndex = index);
+  }
 
   @override
   void initState() {
